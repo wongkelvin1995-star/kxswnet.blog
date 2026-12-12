@@ -1,0 +1,37 @@
+---
+import type { TableModule } from '../lib/modules';
+interface Props {
+  mod: TableModule;
+  id?: string;
+}
+const { mod, id } = Astro.props;
+---
+
+<div class="table-wrap" id={id} tabindex="0" role="region" aria-label={mod.caption}>
+  <table>
+    <caption>{mod.caption}</caption>
+    <thead>
+      <tr>{mod.head.map((h) => <th scope="col">{h}</th>)}</tr>
+    </thead>
+    <tbody>
+      {
+        mod.rows.map((r) => (
+          <tr>
+            {r.map((c, i) => {
+              const inner =
+                typeof c === 'string' ? (
+                  c
+                ) : c.href ? (
+                  <a href={c.href}>{c.t}</a>
+                ) : (
+                  c.t
+                );
+              return i === 0 ? <th scope="row">{inner}</th> : <td>{inner}</td>;
+            })}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</div>
+<p class="note">{mod.note}</p>

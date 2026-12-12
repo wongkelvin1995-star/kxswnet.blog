@@ -1,0 +1,26 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { ARTICLE_CATEGORIES } from '../data/site';
+import { isoDate } from '../lib/seo';
+interface Props {
+  items: CollectionEntry<'articles'>[];
+  showSummary?: boolean;
+  showCategory?: boolean;
+}
+const { items, showSummary = true, showCategory = false } = Astro.props;
+---
+
+<ul class="link-list">
+  {
+    items.map((a) => (
+      <li>
+        <a href={`/articles/${a.id}/`}>{a.data.h1}</a>
+        <span class="meta">
+          {showCategory && <>{ARTICLE_CATEGORIES[a.data.category].label} · </>}
+          <time datetime={isoDate(a.data.updated)}>{isoDate(a.data.updated)}</time>
+          {showSummary && <> · {a.data.summary}</>}
+        </span>
+      </li>
+    ))
+  }
+</ul>

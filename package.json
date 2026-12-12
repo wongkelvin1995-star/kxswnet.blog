@@ -1,0 +1,23 @@
+{
+  "name": "kxswnet-blog",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "科学上网 kxswnet.blog — Astro + TypeScript 静态站点",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "extract:brands": "node scripts/extract-brands.mjs",
+    "audit": "node scripts/audit.mjs",
+    "reports": "node scripts/generate-reports.mjs",
+    "indexnow": "node scripts/submit-indexnow.mjs"
+  },
+  "dependencies": {
+    "astro": "^5.18.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}

@@ -1,0 +1,45 @@
+---
+import Base from '../../layouts/Base.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { faqGroups, allFaq } from '../../data/faq';
+import { webPageLd, faqLd } from '../../lib/seo';
+import { AUTHOR, SITE } from '../../data/site';
+
+const path = '/faq/';
+const title = '科学上网常见问题：64 个问题分八组解答';
+const description = `科学上网常见问题页：${allFaq.length} 个问题分为基础知识、工具、梯子、机场品牌与价格、爬虫代理、客户端兼容性、网络性能、安全与风险八组，每题给出直接答案并链接到对应专题。`;
+const published = new Date('2026-12-11');
+const modified = new Date('2026-12-11');
+---
+
+<Base title={title} description={description} path={path} crumbs={[{ name: '常见问题', href: path }]} jsonLd={[webPageLd({ path, title, description, published, modified }), faqLd(allFaq)]} published={published} modified={modified}>
+  <h1>科学上网常见问题</h1>
+  <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>共 {allFaq.length} 题</span><span>更新：<time datetime="2026-12-11">2026-12-11</time></span></p>
+  <Disclosure aff />
+  <p class="lead">这里的问题由编辑根据站内各专题的知识点整理而成，不是读者来信。涉及品牌的数字全部由品牌资料库计算，核对日期为 {SITE.dataDate}。</p>
+
+  <nav class="toc" aria-label="问题分组">
+    <strong>问题分组</strong>
+    <ol class="two">
+      {faqGroups.map((g) => <li><a href={`#${g.key}`}>{g.title}（{g.items.length} 题）</a></li>)}
+    </ol>
+  </nav>
+
+  {
+    faqGroups.map((g) => (
+      <section aria-labelledby={g.key}>
+        <h2 id={g.key}>{g.title}</h2>
+        {
+          g.items.map((f) => (
+            <div class="faq-item">
+              <h3>{f.q}</h3>
+              <p>{f.a}{f.link && <> <a href={f.link.href}>{f.link.label} →</a></>}</p>
+            </div>
+          ))
+        }
+      </section>
+    ))
+  }
+  <AuthorCard />
+</Base>

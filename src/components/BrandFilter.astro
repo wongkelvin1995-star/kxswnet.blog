@@ -1,0 +1,171 @@
+---
+/**
+ * 智能品牌筛选器：只在浏览器内筛选已输出的静态品牌卡片，
+ * 不生成任何带参数的 URL；资料未知的品牌不会被判定为满足条件。
+ */
+import { allRegions, brands } from '../lib/brands';
+interface Props {
+  /** 品牌卡片容器的 id */
+  target: string;
+}
+const { target } = Astro.props;
+const systems = ['Windows', 'macOS', 'Android', 'iOS', 'Linux'];
+---
+
+<form class="filter" id="brand-filter" data-target={target} aria-label="机场智能筛选">
+  <fieldset>
+    <legend>机场智能筛选（共 {brands.length} 家，数据来自品牌资料库）</legend>
+    <div class="filter-grid">
+      <label>月付预算
+        <select name="month">
+          <option value="">不限</option>
+          <option value="15">¥15 以内</option>
+          <option value="20">¥20 以内</option>
+          <option value="25">¥25 以内</option>
+          <option value="50">¥50 以内</option>
+          <option value="100">¥100 以内</option>
+        </select>
+      </label>
+      <label>年付预算
+        <select name="year">
+          <option value="">不限</option>
+          <option value="100">¥100 以内</option>
+          <option value="200">¥200 以内</option>
+          <option value="300">¥300 以内</option>
+          <option value="600">¥600 以内</option>
+        </select>
+      </label>
+      <label>每月流量需求
+        <select name="gb">
+          <option value="">不限</option>
+          <option value="100">100 GB 以上</option>
+          <option value="300">300 GB 以上</option>
+          <option value="500">500 GB 以上</option>
+          <option value="1000">1000 GB 以上</option>
+        </select>
+      </label>
+      <label>网络线路
+        <select name="line">
+          <option value="">不限</option>
+          <option value="IEPL">含 IEPL 专线</option>
+          <option value="IPLC">含 IPLC 专线</option>
+          <option value="BGP">含 BGP 优化</option>
+        </select>
+      </label>
+      <label>节点地区
+        <select name="region">
+          <option value="">不限</option>
+          {allRegions.map((r) => <option value={r}>{r}</option>)}
+        </select>
+      </label>
+      <label>第三方导入政策
+        <select name="clash">
+          <option value="">不限</option>
+          <option value="1">资料载明可导入 Clash</option>
+        </select>
+      </label>
+      <label>网络性能需求
+        <select name="test">
+          <option value="">不限</option>
+          <option value="any">有提供方测试记录</option>
+          <option value="chart">有节点延迟图</option>
+          <option value="owner">有站长提供的测速记录</option>
+        </select>
+      </label>
+      <label>品牌资料完整度
+        <select name="complete">
+          <option value="">不限</option>
+          <option value="70">70% 以上</option>
+          <option value="80">80% 以上</option>
+          <option value="90">90% 以上</option>
+        </select>
+      </label>
+      <label>使用场景
+        <select name="scene">
+          <option value="">不限</option>
+          <option value="budget">低预算入门（经济实用型）</option>
+          <option value="big">大流量（周期套餐 ≥ 1000 GB）</option>
+          <option value="regions">多地区节点（≥ 6 个地区）</option>
+          <option value="dedicated">独享 / 定制线路</option>
+          <option value="client">多系统客户端（客户端友好型）</option>
+        </select>
+      </label>
+      <label>排序方式
+        <select name="sort">
+          <option value="rank">编辑展示顺序</option>
+          <option value="price">价格优先（常规最低月付由低到高）</option>
+          <option value="stable">稳定优先（提供方记录的节点响应率）</option>
+          <option value="speed">速度优先（提供方记录的平均延迟）</option>
+        </select>
+      </label>
+      <div class="checks" role="group" aria-label="客户端支持">
+        <span>客户端支持：</span>
+        {systems.map((s) => <label><input type="checkbox" name="sys" value={s} /> {s}</label>)}
+      </div>
+    </div>
+    <div class="filter-foot">
+      <span id="filter-count" role="status" aria-live="polite">显示全部 {brands.length} 家</span>
+      <button type="reset" class="btn">重置筛选</button>
+    </div>
+    <p class="note" id="filter-hint" style="margin:8px 0 0">资料未列的字段不会被视为满足条件。“稳定优先”“速度优先”只能依据品牌站长提供的单次延迟记录排序，没有记录的品牌排在后面；本站暂无独立测试。</p>
+  </fieldset>
+</form>
+
+<script is:inline>
+  // 品牌卡片在本脚本之后才输出，必须等 DOM 就绪再初始化
+  (document.readyState === 'loading' ? function (fn) { document.addEventListener('DOMContentLoaded', fn); } : function (fn) { fn(); })(function () {
+    var form = document.getElementById('brand-filter');
+    if (!form) return;
+    var box = document.getElementById(form.dataset.target);
+    if (!box) return;
+    var cards = Array.prototype.slice.call(box.querySelectorAll('.brand-card'));
+    var count = document.getElementById('filter-count');
+    var num = function (v) { return v === '' || v == null ? null : parseFloat(v); };
+    // 资料未列的字段在卡片上没有对应的值，一律按“不满足”处理
+    var has = function (list, v) { return !!list && list.split(',').indexOf(v) >= 0; };
+    function apply() {
+      var f = new FormData(form);
+      var month = num(f.get('month')), year = num(f.get('year')), gb = num(f.get('gb'));
+      var line = f.get('line'), region = f.get('region'), clash = f.get('clash'), test = f.get('test');
+      var complete = num(f.get('complete')), scene = f.get('scene'), sort = f.get('sort');
+      var sys = f.getAll('sys');
+      var shown = 0;
+      cards.forEach(function (c) {
+        var d = c.dataset, ok = true;
+        if (month !== null || gb !== null) {
+          // 需存在同时满足预算与流量的周期套餐；没有套餐数据则不满足
+          var plans = d.plans ? d.plans.split(',').map(function (s) { var a = s.split(':'); return [parseFloat(a[0]), parseFloat(a[1])]; }) : [];
+          ok = plans.some(function (p) { return (month === null || p[0] <= month) && (gb === null || p[1] >= gb); });
+        }
+        if (ok && year !== null) { var y = num(d.year); ok = y !== null && y <= year; }
+        if (ok && line) ok = has(d.lines, line);
+        if (ok && region) ok = has(d.regions, region);
+        if (ok && clash) ok = d.clash === '1';
+        if (ok && test) ok = test === 'any' ? !!d.test : has(d.test, test);
+        if (ok && complete !== null) ok = num(d.complete) >= complete;
+        if (ok && sys.length) ok = sys.every(function (s) { return has(d.systems, s); });
+        if (ok && scene) {
+          if (scene === 'big') { var m = num(d.maxgb); ok = m !== null && m >= 1000; }
+          else if (scene === 'dedicated') ok = d.dedicated === '1';
+          else ok = has(d.cats, scene);
+        }
+        c.hidden = !ok;
+        if (ok) shown++;
+      });
+      var key = { price: 'min', stable: 'rate', speed: 'avg' }[sort];
+      var sorted = cards.slice().sort(function (a, b) {
+        if (key) {
+          var x = num(a.dataset[key]), y = num(b.dataset[key]);
+          if (x === null && y !== null) return 1;
+          if (y === null && x !== null) return -1;
+          if (x !== null && y !== null && x !== y) return sort === 'stable' ? y - x : x - y;
+        }
+        return parseFloat(a.dataset.rank) - parseFloat(b.dataset.rank);
+      });
+      sorted.forEach(function (c) { box.appendChild(c); });
+      count.textContent = shown === cards.length ? '显示全部 ' + shown + ' 家' : '符合条件 ' + shown + ' 家 / 共 ' + cards.length + ' 家' + (shown === 0 ? '（没有品牌的资料同时满足这些条件，可放宽条件）' : '');
+    }
+    form.addEventListener('change', apply);
+    form.addEventListener('reset', function () { setTimeout(apply, 0); });
+  });
+</script>

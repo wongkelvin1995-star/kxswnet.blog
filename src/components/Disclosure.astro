@@ -1,0 +1,13 @@
+---
+import { AFF_DISCLOSURE } from '../data/site';
+interface Props {
+  /** 页面含推广链接 */
+  aff?: boolean;
+}
+const { aff = false } = Astro.props;
+---
+
+<aside class="disclosure" aria-label="披露">
+  {aff && <p><strong>披露：</strong>{AFF_DISCLOSURE}</p>}
+  <p>本站目前没有独立测试资料，不给品牌评分；详见<a href="/disclosure/">推广合作披露</a>与<a href="/methodology/">评测方法</a>。</p>
+</aside>

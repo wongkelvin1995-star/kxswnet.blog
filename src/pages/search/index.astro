@@ -1,0 +1,65 @@
+---
+import Base from '../../layouts/Base.astro';
+const path = '/search/';
+const title = '站内搜索 - 科学上网';
+const description = '在科学上网博客内搜索原创文章、专题页、工具资料与机场品牌资料。搜索在浏览器本地完成，关键词不会发送到服务器。';
+---
+
+<Base title={title} description={description} path={path} noindex crumbs={[{ name: '站内搜索', href: path }]}>
+  <h1>站内搜索</h1>
+  <form class="search-box" id="search-form" action="/search/" method="get" role="search">
+    <label class="skip" for="q">搜索关键词</label>
+    <input id="q" type="search" name="q" placeholder="输入关键词，例如：订阅链接、IEPL、Clash" autocomplete="off" />
+    <button class="btn primary" type="submit">搜索</button>
+  </form>
+  <p id="search-status" role="status" aria-live="polite" class="note">输入关键词后开始搜索。搜索在浏览器内完成。</p>
+  <ul class="link-list" id="search-results"></ul>
+  <noscript><p>站内搜索需要启用 JavaScript。你也可以从<a href="/articles/">文章中心</a>、<a href="/tools/">工具资料库</a>或<a href="/providers/">机场推荐</a>浏览全部内容。</p></noscript>
+
+  <script is:inline>
+    (function () {
+      var input = document.getElementById('q');
+      var status = document.getElementById('search-status');
+      var list = document.getElementById('search-results');
+      var index = null;
+      var TYPE = { article: '文章', page: '专题', tool: '工具', brand: '品牌', term: '词条', faq: '问答' };
+      function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+      function run(q) {
+        q = (q || '').trim().toLowerCase();
+        list.innerHTML = '';
+        if (!q) { status.textContent = '输入关键词后开始搜索。搜索在浏览器内完成。'; return; }
+        var words = q.split(/\s+/).filter(Boolean);
+        var hits = [];
+        index.forEach(function (it) {
+          var t = it.t.toLowerCase(), d = (it.d || '').toLowerCase(), k = (it.k || '').toLowerCase();
+          var score = 0, ok = true;
+          words.forEach(function (w) {
+            var s = (t.indexOf(w) >= 0 ? 5 : 0) + (k.indexOf(w) >= 0 ? 3 : 0) + (d.indexOf(w) >= 0 ? 1 : 0);
+            if (!s) ok = false;
+            score += s;
+          });
+          if (ok) hits.push([score, it]);
+        });
+        hits.sort(function (a, b) { return b[0] - a[0]; });
+        status.textContent = hits.length ? '找到 ' + hits.length + ' 条结果' : '没有找到相关内容，可以换一个关键词。';
+        list.innerHTML = hits.slice(0, 50).map(function (h) {
+          var it = h[1];
+          return '<li><a href="' + esc(it.u) + '">' + esc(it.t) + '</a><span class="meta">' + (TYPE[it.y] || '') + ' · ' + esc(it.d || '') + '</span></li>';
+        }).join('');
+      }
+      function load(q) {
+        if (index) return run(q);
+        status.textContent = '正在加载索引…';
+        fetch('/search-index.json').then(function (r) { return r.json(); }).then(function (data) { index = data; run(q); }).catch(function () { status.textContent = '索引加载失败，请稍后重试。'; });
+      }
+      var initial = new URLSearchParams(location.search).get('q') || '';
+      if (initial) { input.value = initial; load(initial); }
+      document.getElementById('search-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var q = input.value;
+        history.replaceState(null, '', q ? '/search/?q=' + encodeURIComponent(q) : '/search/');
+        load(q);
+      });
+    })();
+  </script>
+</Base>

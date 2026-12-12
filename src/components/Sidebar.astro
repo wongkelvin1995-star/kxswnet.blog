@@ -1,0 +1,67 @@
+---
+import { getCollection } from 'astro:content';
+import { AUTHOR, SITE } from '../data/site';
+import { brands } from '../lib/brands';
+interface Props {
+  path: string;
+}
+const { path } = Astro.props;
+const articles = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => b.data.updated.getTime() - a.data.updated.getTime() || a.id.localeCompare(b.id));
+// 依据当前路径轮换侧栏文章，避免每个页面都链接完全相同的 6 篇
+const seed = [...path].reduce((s, c) => s + c.charCodeAt(0), 0);
+const picks = articles.length ? Array.from({ length: Math.min(6, articles.length) }, (_, i) => articles[(seed + i * 7) % articles.length]).filter((a, i, arr) => arr.indexOf(a) === i) : [];
+const topics = [
+  { href: '/wiki/what-is-kxsw/', label: '科学上网是什么' },
+  { href: '/tools/', label: '科学上网工具资料库' },
+  { href: '/tizi/', label: '科学上网梯子知识' },
+  { href: '/crawler-proxy/', label: '科学上网爬虫梯子专题' },
+  { href: '/providers/', label: '科学上网机场推荐' },
+  { href: '/pricing/', label: '套餐价格对比' },
+  { href: '/protocols/', label: '网络协议知识' },
+  { href: '/security/', label: '网络安全指南' },
+];
+---
+
+<aside class="sidebar" aria-label="侧边栏">
+  <section class="widget">
+    <h2>作者编辑</h2>
+    <div class="inner">
+      <div class="author-mini">
+        <span class="avatar" aria-hidden="true">凯</span>
+        <div><strong><a href={AUTHOR.path}>{AUTHOR.name}</a></strong><br /><span class="note">{AUTHOR.role}</span></div>
+      </div>
+      <p>凯文是一名网络爱好者，在本站整理科学上网知识与品牌资料。本站品牌页面含推广链接，涉及时会明确披露。<a href="/disclosure/">查看披露</a></p>
+    </div>
+  </section>
+
+  <section class="widget">
+    <h2>核心专题</h2>
+    <div class="inner">
+      <ul>
+        {topics.filter((t) => t.href !== path).map((t) => <li><a href={t.href}>{t.label}</a></li>)}
+      </ul>
+    </div>
+  </section>
+
+  {
+    picks.length > 0 && (
+      <section class="widget">
+        <h2>原创文章</h2>
+        <div class="inner">
+          <ul>
+            {picks.filter((a) => `/articles/${a.id}/` !== path).map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.h1}</a></li>)}
+          </ul>
+          <p style="margin-top:8px"><a href="/articles/">全部文章 →</a></p>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="widget">
+    <h2>资料说明</h2>
+    <div class="inner">
+      <p>品牌资料库收录 {brands.length} 家品牌，核对日期 {SITE.dataDate}。</p>
+      <p>本站暂无独立测试资料，不给品牌评分；展示顺序为编辑展示顺序。<a href="/methodology/">评测方法</a></p>
+    </div>
+  </section>
+</aside>

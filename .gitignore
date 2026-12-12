@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.astro/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+
+# 本地工具配置
+.claude/
+
+# 内部资料，不入库：原始资料库与作者资料、交付报告与审计结果、报告生成脚本
+content-source/
+docs/
+scripts/generate-reports.mjs

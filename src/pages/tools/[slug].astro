@@ -1,0 +1,80 @@
+---
+import Base from '../../layouts/Base.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { tools, TOOL_CATEGORIES, type Tool } from '../../data/tools';
+import { brands } from '../../lib/brands';
+import { webPageLd } from '../../lib/seo';
+import { labelMap } from '../../lib/links';
+import { AUTHOR } from '../../data/site';
+
+export function getStaticPaths() {
+  return tools.map((t) => ({ params: { slug: t.slug }, props: { t } }));
+}
+interface Props {
+  t: Tool;
+}
+const { t } = Astro.props;
+const path = `/tools/${t.slug}/`;
+const published = new Date('2026-12-11');
+const modified = new Date('2026-12-11');
+const cat = TOOL_CATEGORIES.find((c) => c.key === t.category)!;
+const siblings = tools.filter((x) => x.category === t.category && x.slug !== t.slug);
+const labels = await labelMap();
+const label = (href: string) => labels.get(href) || href;
+// 品牌专属客户端页：汇总资料库里各系统的覆盖情况
+const sysCount = ['Windows', 'macOS', 'Android', 'iOS', 'Linux'].map((s) => ({ s, n: brands.filter((b) => b.clients.systems.includes(s)).length }));
+const noSys = brands.filter((b) => !b.clients.systemsRaw).length;
+---
+
+<Base title={t.title} description={t.description} path={path} crumbs={[{ name: '科学上网工具', href: '/tools/' }, { name: t.name, href: path }]} jsonLd={[webPageLd({ path, title: t.title, description: t.description, published, modified })]} published={published} modified={modified}>
+  <article>
+    <h1>{t.title}</h1>
+    <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>分类：<a href={`/tools/#${cat.key}`}>{cat.label}</a></span><span>发布：<time datetime="2026-12-11">2026-12-11</time></span><span>更新：<time datetime="2026-12-11">2026-12-11</time></span></p>
+    <p class="lead">{t.positioning}</p>
+
+    <div class="table-wrap" tabindex="0" role="region" aria-label={`${t.name}资料摘要`}>
+      <table class="kv">
+        <tbody>
+          <tr><th scope="row">工具类型</th><td>{t.kind}</td></tr>
+          <tr><th scope="row">支持系统</th><td>{t.systems.join('、')}</td></tr>
+          <tr><th scope="row">官方项目来源</th><td>{t.source.length > 0 ? t.source.map((s, i) => <>{i > 0 && '；'}<a href={s.url} rel="noopener nofollow" target="_blank">{s.label}</a></>) : '由各品牌官网发布，本站不提供下载地址'}</td></tr>
+          {t.license && <tr><th scope="row">开源许可</th><td>{t.license}</td></tr>}
+          <tr><th scope="row">版本资料</th><td>{t.version}</td></tr>
+          <tr><th scope="row">兼容性</th><td>{t.compatibility}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="about">工具定位</h2>
+    {t.body.map((p) => <p>{p}</p>)}
+
+    <h2 id="features">功能特点</h2>
+    <ul>{t.features.map((f) => <li>{f}</li>)}</ul>
+
+    {
+      t.slug === 'brand-clients' && (
+        <>
+          <h2 id="coverage">资料库中的客户端覆盖情况</h2>
+          <p>本站资料库的 {brands.length} 个品牌里，资料载明官方客户端支持各系统的品牌数量如下（{noSys} 个品牌的资料未列支持系统，未计入）：</p>
+          <ul>{sysCount.map((x) => <li>{x.s}：{x.n} 家</li>)}</ul>
+          <p>逐个品牌的客户端政策见<a href="/clients/">客户端介绍专题</a>中的对照表。</p>
+        </>
+      )
+    }
+
+    <h2 id="limits">已知限制</h2>
+    <ul>{t.limits.map((f) => <li>{f}</li>)}</ul>
+
+    <h2 id="safety">安全注意事项</h2>
+    <ul>{t.safety.map((f) => <li>{f}</li>)}</ul>
+    <p class="note">本页是资料性介绍，不是分步教程。本站目前没有该工具的操作截图与版本记录，具体界面与设置以官方文档为准。</p>
+
+    <h2 id="related">相关资料</h2>
+    <ul class="cols">
+      {t.related.map((r) => <li><a href={r}>{label(r)}</a></li>)}
+      {siblings.slice(0, 3).map((s) => (!t.related.includes(`/tools/${s.slug}/`) ? <li><a href={`/tools/${s.slug}/`}>{s.name}</a></li> : null))}
+      <li><a href="/tools/">返回工具资料库</a></li>
+    </ul>
+    <AuthorCard />
+  </article>
+</Base>

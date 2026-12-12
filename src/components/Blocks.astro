@@ -1,0 +1,55 @@
+---
+/** 渲染品牌资料库中的原始段落（键值、列表、表格），文字经 clean() 统一措辞 */
+import { clean, type Block } from '../lib/brands';
+interface Props {
+  blocks: Block[];
+  /** 需要跳过的键（已在页面其他位置结构化展示） */
+  skip?: string[];
+}
+const { blocks, skip = [] } = Astro.props;
+type Item = { head: string; text: string; children: string[] };
+type Group = { t: 'ul'; items: Item[] } | Exclude<Block, { t: 'kv' } | { t: 'li' }>;
+const groups: Group[] = [];
+for (const b of blocks) {
+  if (b.t === 'kv' || b.t === 'li') {
+    if (b.t === 'kv' && skip.some((k) => b.k.startsWith(k))) continue;
+    const item: Item = b.t === 'kv' ? { head: clean(b.k), text: clean(b.v), children: b.children } : { head: '', text: clean(b.text), children: b.children };
+    const last = groups[groups.length - 1];
+    if (last && last.t === 'ul') last.items.push(item);
+    else groups.push({ t: 'ul', items: [item] });
+  } else groups.push(b);
+}
+const heading = (s: string) => clean(s).replace(/^【/, '').replace('】', '：').replace(/：\s*$/, '');
+---
+
+{
+  groups.map((g) => {
+    if (g.t === 'h') return <h3>{heading(g.text)}</h3>;
+    if (g.t === 'p') return <p>{clean(g.text)}</p>;
+    if (g.t === 'ol') return <ol start={g.start}>{g.items.map((i) => <li>{clean(i)}</li>)}</ol>;
+    if (g.t === 'table')
+      return (
+        <div class="table-wrap" tabindex="0" role="region" aria-label="资料表">
+          <table>
+            <thead>
+              <tr>{g.head.map((h) => <th scope="col">{clean(h)}</th>)}</tr>
+            </thead>
+            <tbody>
+              {g.rows.map((r) => <tr>{r.map((c) => <td>{clean(c)}</td>)}</tr>)}
+            </tbody>
+          </table>
+        </div>
+      );
+    return (
+      <ul>
+        {g.items.map((it) => (
+          <li>
+            {it.head && <strong>{it.head}：</strong>}
+            {it.text}
+            {it.children.length > 0 && <ul>{it.children.map((c) => <li>{clean(c)}</li>)}</ul>}
+          </li>
+        ))}
+      </ul>
+    );
+  })
+}

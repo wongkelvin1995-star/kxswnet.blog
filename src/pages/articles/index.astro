@@ -1,0 +1,40 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import { webPageLd } from '../../lib/seo';
+import { AUTHOR, ARTICLE_CATEGORIES } from '../../data/site';
+
+const path = '/articles/';
+const all = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const title = '科学上网原创文章中心：知识、工具、爬虫代理与机场资料';
+const description = `科学上网原创文章中心收录 ${all.length} 篇原创文章，分为核心知识、梯子与工具研究、爬虫梯子专题、机场推荐与资料、客户端与网络技术五个栏目，每篇均注明作者、发布时间与资料来源。`;
+const published = new Date('2026-12-11');
+const modified = all.reduce((m, a) => (a.data.updated > m ? a.data.updated : m), published);
+---
+
+<Base title={title} description={description} path={path} crumbs={[{ name: '原创文章', href: path }]} jsonLd={[webPageLd({ type: 'CollectionPage', path, title, description, published, modified })]} published={published} modified={modified}>
+  <h1>科学上网原创文章中心</h1>
+  <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>共 {all.length} 篇</span></p>
+  <p class="lead">这里收录本站全部原创文章。每篇文章回答一个具体问题，标明发布时间、修改时间与资料来源；涉及品牌资料的文章会在开头披露作者与品牌的关系。</p>
+  <nav class="toc" aria-label="栏目目录">
+    <strong>栏目</strong>
+    <ol class="two">
+      {Object.entries(ARTICLE_CATEGORIES).map(([k, c]) => <li><a href={`#${k}`}>{c.label}（{all.filter((a) => a.data.category === k).length} 篇）</a></li>)}
+    </ol>
+  </nav>
+  {
+    Object.entries(ARTICLE_CATEGORIES).map(([k, c]) => {
+      const items = all.filter((a) => a.data.category === k);
+      return (
+        items.length > 0 && (
+          <>
+            <h2 id={k}>{c.label}</h2>
+            <p>{c.desc}。对应专题：<a href={c.hub}>进入专题页</a></p>
+            <ArticleList items={items} />
+          </>
+        )
+      );
+    })
+  }
+</Base>

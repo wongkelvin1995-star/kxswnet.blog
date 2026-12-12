@@ -1,0 +1,68 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { tools, TOOL_CATEGORIES } from '../../data/tools';
+import { webPageLd } from '../../lib/seo';
+import { AUTHOR } from '../../data/site';
+
+const path = '/tools/';
+const title = '科学上网工具资料库：客户端、内核、测速与 IP 检测工具';
+const description = '科学上网工具资料库按用途整理代理客户端、Clash 相关客户端、VPN 客户端、品牌专属客户端、测速工具与 IP 检测工具，逐个说明定位、支持系统、官方项目来源、兼容性与安全注意事项。';
+const published = new Date('2026-12-11');
+const modified = new Date('2026-12-11');
+const articles = (await getCollection('articles', (a) => ['tizi-tools', 'clients-tech'].includes(a.data.category) && !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id)).slice(0, 10);
+---
+
+<Base title={title} description={description} path={path} crumbs={[{ name: '科学上网工具', href: path }]} jsonLd={[webPageLd({ type: 'CollectionPage', path, title, description, published, modified })]} published={published} modified={modified}>
+  <h1>科学上网工具资料库</h1>
+  <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>发布：<time datetime="2026-12-11">2026-12-11</time></span><span>更新：<time datetime="2026-12-11">2026-12-11</time></span></p>
+  <p class="lead">常说的科学上网软件、网络代理工具，指的都是这一类东西。“科学上网工具”并不是一种软件，而是一组分工不同的东西：负责连接的代理内核、提供界面的客户端、存放节点信息的订阅链接，以及用来检查结果的测速与 IP 检测工具。本页按用途把常见工具分成六类，每个工具都有独立的资料页。</p>
+  <p>本资料库只收录能够确认官方项目来源的工具。工具版本更新很快，本站不记录具体版本号，也没有软件截图与 LOGO 的授权文件，所以页面不展示截图与 LOGO；下载请一律前往资料页列出的官方项目地址。</p>
+
+  <nav class="toc" aria-label="本页目录">
+    <strong>工具分类</strong>
+    <ol class="two">
+      {TOOL_CATEGORIES.map((c) => <li><a href={`#${c.key}`}>{c.label}</a></li>)}
+      <li><a href="#choose">怎样选择工具</a></li>
+    </ol>
+  </nav>
+
+  {
+    TOOL_CATEGORIES.map((c) => {
+      const list = tools.filter((t) => t.category === c.key);
+      return (
+        <>
+          <h2 id={c.key}>{c.label}</h2>
+          <p>{c.desc}</p>
+          <div class="grid c2">
+            {list.map((t) => (
+              <article class="card">
+                <h3><a href={`/tools/${t.slug}/`}>{t.name}</a></h3>
+                <p class="meta">{t.kind} · 支持：{t.systems.join('、')}</p>
+                <p>{t.positioning}</p>
+                <p><a href={`/tools/${t.slug}/`}>查看{t.name}资料 →</a></p>
+              </article>
+            ))}
+          </div>
+        </>
+      );
+    })
+  }
+
+  <h2 id="choose">科学上网工具有哪些、怎样选择</h2>
+  <p>先看你手里有什么。如果机场只给了账号密码和官方客户端，直接使用<a href="/tools/brand-clients/">品牌专属客户端</a>即可；如果拿到的是订阅链接，再根据设备选择第三方客户端：桌面端常见的是 <a href="/tools/clash-verge-rev/">Clash Verge Rev</a>，Android 常见的是 <a href="/tools/flclash/">FlClash</a> 与 <a href="/tools/v2rayng/">v2rayNG</a>，iOS 常见的是 <a href="/tools/shadowrocket/">Shadowrocket</a>。</p>
+  <p>再看订阅格式。Clash 格式的订阅用 Clash 系客户端最直接；V2Ray / Xray 系的节点链接适合 v2rayNG、v2rayN；sing-box 格式则对应 <a href="/tools/sing-box/">sing-box</a> 与 <a href="/tools/hiddify/">Hiddify</a>。格式不匹配时不要随手把订阅粘贴到来历不明的转换网站，原因见<a href="/security/">网络安全指南</a>。</p>
+  <p>各系统的客户端选择见 <a href="/windows/">Windows</a>、<a href="/macos/">macOS</a>、<a href="/android/">Android</a>、<a href="/ios/">iOS</a> 专题；开源客户端与“免费节点”的区别见<a href="/free-tools/">免费科学上网工具</a>。</p>
+
+  {
+    articles.length > 0 && (
+      <>
+        <h2 id="articles">工具与客户端相关文章</h2>
+        <ArticleList items={articles} showSummary={false} showCategory />
+      </>
+    )
+  }
+  <AuthorCard />
+</Base>

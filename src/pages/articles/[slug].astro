@@ -1,0 +1,114 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import DataTable from '../../components/DataTable.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { articleLd, isoDate } from '../../lib/seo';
+import { buildModule, hasModule, MODULE_HEADINGS } from '../../lib/modules';
+import { labelMap } from '../../lib/links';
+import { AUTHOR, ARTICLE_CATEGORIES } from '../../data/site';
+
+export async function getStaticPaths() {
+  const all = await getCollection('articles', (a) => !a.data.draft);
+  return all.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
+}
+interface Props {
+  entry: CollectionEntry<'articles'>;
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content, headings } = await render(entry);
+const path = `/articles/${entry.id}/`;
+const cat = ARTICLE_CATEGORIES[d.category];
+const labels = await labelMap();
+const mod = d.module && hasModule(d.module) ? buildModule(d.module) : null;
+const isProviders = d.category === 'providers';
+const sameCat = (await getCollection('articles', (a) => a.data.category === d.category && !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const i = sameCat.findIndex((a) => a.id === entry.id);
+const more = sameCat.filter((a) => a.id !== entry.id);
+const neighbors = [more[(i) % more.length], more[(i + 1) % more.length], more[(i + 2) % more.length]].filter((a, k, arr) => a && arr.indexOf(a) === k);
+const toc = [...(mod ? [{ depth: 2, slug: 'data-table', text: MODULE_HEADINGS[d.module!] || '资料表' }] : []), ...headings.filter((h) => h.depth === 2 || h.depth === 3)];
+---
+
+<Base
+  title={d.title}
+  description={d.description}
+  path={path}
+  ogType="article"
+  crumbs={[{ name: '原创文章', href: '/articles/' }, { name: d.h1, href: path }]}
+  jsonLd={[articleLd({ path, headline: d.h1, description: d.description, published: d.published, modified: d.updated, section: cat.label, keywords: d.tags })]}
+  published={d.published}
+  modified={d.updated}
+>
+  <article>
+    <h1>{d.h1}</h1>
+    <p class="byline">
+      <span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span>
+      <span>栏目：<a href={`/articles/#${d.category}`}>{cat.label}</a></span>
+      <span>发布：<time datetime={isoDate(d.published)}>{isoDate(d.published)}</time></span>
+      <span>修改：<time datetime={isoDate(d.updated)}>{isoDate(d.updated)}</time></span>
+    </p>
+    {isProviders && <Disclosure aff />}
+
+    <div class="box">
+      <h2>内容摘要</h2>
+      <p>{d.summary}</p>
+    </div>
+
+    {
+      toc.length > 0 && (
+        <nav class="toc" aria-label="文章目录">
+          <strong>文章目录</strong>
+          <ol>
+            {toc.map((h) => <li class={h.depth === 3 ? 'lv3' : undefined}><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ol>
+        </nav>
+      )
+    }
+
+    {
+      mod && (
+        <>
+          <h2 id="data-table">{MODULE_HEADINGS[d.module!] || '资料表'}</h2>
+          <DataTable mod={mod} />
+        </>
+      )
+    }
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {
+      d.terms.length > 0 && (
+        <>
+          <h2 id="terms">术语说明</h2>
+          <dl>
+            {d.terms.map((t) => (<><dt><strong>{t.term}</strong></dt><dd>{t.def}</dd></>))}
+          </dl>
+          <p class="note">更多术语见<a href="/wiki/">科学上网知识百科</a>。</p>
+        </>
+      )
+    }
+
+    {
+      d.sources.length > 0 && (
+        <>
+          <h2 id="sources">资料来源</h2>
+          <ul>
+            {d.sources.map((s) => <li>{s.url ? <a href={s.url} rel="noopener nofollow" target="_blank">{s.name}</a> : s.name}{s.note && `（${s.note}）`}</li>)}
+          </ul>
+        </>
+      )
+    }
+
+    <h2 id="related">相关专题与文章</h2>
+    <ul class="cols">
+      <li><a href={cat.hub}>{labels.get(cat.hub) || cat.label}</a></li>
+      {d.related.filter((r) => r !== cat.hub).map((r) => <li><a href={r}>{labels.get(r) || r}</a></li>)}
+      {neighbors.map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.h1}</a></li>)}
+    </ul>
+    <AuthorCard />
+  </article>
+</Base>

@@ -1,0 +1,66 @@
+---
+import { yuan, clean, classify, completeness, testKinds, AFF_REL, type Brand } from '../lib/brands';
+interface Props {
+  brand: Brand;
+  /** 标题层级：首页与列表页不同 */
+  level?: 'h3' | 'h4';
+  compact?: boolean;
+}
+const { brand: b, level = 'h3', compact = false } = Astro.props;
+const H = level;
+const cats = classify(b);
+const comp = completeness(b);
+const p = b.price;
+const lat = b.tests.latency;
+// 筛选器使用的数据属性：未知数据留空，筛选时不视为满足条件
+const plans = b.plans.cycle.filter((c) => c.monthly != null && c.gb != null && !c.special).map((c) => `${c.monthly}:${c.gb}`).join(',');
+const yearMin = [p.minYearly, p.yearlySmall].filter((v): v is number => v != null);
+---
+
+<article
+  class="brand-card"
+  data-brand={b.slug}
+  data-rank={b.rank}
+  data-min={p.minMonthly ?? ''}
+  data-year={yearMin.length ? Math.min(...yearMin) : ''}
+  data-plans={plans}
+  data-maxgb={p.maxGb ?? ''}
+  data-lines={b.lineTags.join(',')}
+  data-regions={b.regions.join(',')}
+  data-systems={b.clients.systems.join(',')}
+  data-clash={/支持/.test(b.clients.clashImport || '') ? '1' : ''}
+  data-test={b.tests.none ? '' : [b.tests.hasLatencyChart ? 'chart' : '', b.tests.hasOwnerTest ? 'owner' : '', b.tests.hasBrandTest ? 'brand' : ''].filter(Boolean).join(',')}
+  data-rate={lat?.responseRate ?? ''}
+  data-avg={lat?.avgMs ?? ''}
+  data-complete={comp.pct}
+  data-cats={cats.map((c) => c.key).join(',')}
+  data-dedicated={b.plans.dedicated.length ? '1' : ''}
+>
+  <div class="brand-head">
+    <span class="mono" aria-hidden="true">{[...b.name][0]}</span>
+    <div>
+      <H><a href={`/providers/${b.slug}/`}>{b.name}</a></H>
+      <div class="meta">编辑展示顺序第 {b.rank} 位{b.enName ? ` · ${b.enName}` : ''}{b.founded ? ` · 成立 ${b.founded}` : ''}</div>
+    </div>
+  </div>
+  {!compact && b.positioning && <p class="pos"><span class="note">品牌定位（品牌宣称）：</span>{clean(b.positioning)}</p>}
+  <dl class="facts">
+    <div><dt>常规最低月付</dt><dd>{yuan(p.minMonthly)}{p.minMonthlyGb != null && ` / ${p.minMonthlyGb} GB`}</dd></div>
+    <div><dt>年付小包</dt><dd>{p.yearlySmall != null ? `${yuan(p.yearlySmall)}/年` : '资料未列'}</dd></div>
+    <div><dt>线路类型</dt><dd>{b.lineTags.length ? b.lineTags.join(' / ') : '待核实'}</dd></div>
+    <div><dt>节点</dt><dd>{b.regions.length} 个地区{b.nodeCountText ? ` · ${b.nodeCountText} 个` : ''}</dd></div>
+    {
+      !compact && (
+        <>
+          <div><dt>支持系统</dt><dd>{b.clients.systems.length ? b.clients.systems.join(' / ') : '待核实'}</dd></div>
+          <div><dt>测试记录</dt><dd>{testKinds(b)}</dd></div>
+        </>
+      )
+    }
+  </dl>
+  {!compact && <div>{cats.length ? cats.map((c) => <span class="tag cat">{c.label}</span>) : <span class="tag">暂未归类</span>}<span class="tag">资料完整度 {comp.pct}%</span><span class="tag">暂无评分</span></div>}
+  <div class="actions">
+    <a class="btn primary" href={`/providers/${b.slug}/`}>查看{b.name}资料</a>
+    <a class="btn" href={b.affUrl} rel={AFF_REL} target="_blank">访问官网<span class="sp">（推广链接）</span></a>
+  </div>
+</article>

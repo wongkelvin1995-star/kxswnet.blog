@@ -1,0 +1,203 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import BrandCard from '../components/BrandCard.astro';
+import BrandFilter from '../components/BrandFilter.astro';
+import ArticleList from '../components/ArticleList.astro';
+import { SITE, AUTHOR, ARTICLE_CATEGORIES } from '../data/site';
+import { brands, yuan, classify, CATEGORIES, testKinds } from '../lib/brands';
+import { tools, TOOL_CATEGORIES } from '../data/tools';
+import { wikiGroups, allTerms } from '../data/wiki';
+import { faqGroups } from '../data/faq';
+import { websiteLd, webPageLd } from '../lib/seo';
+
+const published = new Date(SITE.launched);
+const articles = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const byCat = (k: string, n: number) => articles.filter((a) => a.data.category === k).slice(0, n);
+const modified = articles.reduce((m, a) => (a.data.updated > m ? a.data.updated : m), published);
+
+// 价格对比：按常规最低月付由低到高取前 8 个，仅作首页预览
+const cheapest = brands.filter((b) => b.price.minMonthly != null).sort((a, b) => a.price.minMonthly! - b.price.minMonthly! || a.rank - b.rank).slice(0, 8);
+const charts = brands.filter((b) => b.tests.latency);
+const catCount = CATEGORIES.map((c) => ({ ...c, n: brands.filter((b) => classify(b).some((x) => x.key === c.key)).length }));
+const clientTools = tools.filter((t) => ['clash-verge-rev', 'flclash', 'shadowrocket', 'sing-box', 'hiddify', 'v2rayng'].includes(t.slug));
+const protoTerms = allTerms.filter((t) => ['shadowsocks', 'vmess', 'vless', 'trojan', 'hysteria2'].includes(t.id));
+const homeFaq = [faqGroups[0].items[0], faqGroups[0].items[1], faqGroups[1].items[1], faqGroups[2].items[1], faqGroups[3].items[4], faqGroups[4].items[0], faqGroups[6].items[2], faqGroups[7].items[2]];
+const systems = [
+  { href: '/windows/', name: 'Windows', desc: '客户端最多，注意系统代理与 TUN 模式的区别。' },
+  { href: '/macos/', name: 'macOS', desc: '留意芯片架构与系统权限提示。' },
+  { href: '/android/', name: 'Android', desc: '通过 VPN 接口接管流量，重点辨别安装包来源。' },
+  { href: '/ios/', name: 'iOS', desc: '需要非大陆区 Apple ID，避开共享账号。' },
+];
+---
+
+<Base title={SITE.title} description={SITE.description} path="/" jsonLd={[websiteLd(), webPageLd({ path: '/', title: SITE.title, description: SITE.description, published, modified })]}>
+  <!-- 02 首页 H1 与品牌宣传语 / 03 核心介绍 -->
+  <section class="hero">
+    <h1>{SITE.h1}</h1>
+    <p class="tagline">{SITE.tagline}</p>
+    <p>{SITE.intro}</p>
+    <p class="note">作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a> · 品牌资料核对日期 {SITE.dataDate} · 共 {articles.length} 篇原创文章、{tools.length} 个工具资料页、{brands.length} 家品牌资料</p>
+  </section>
+
+  <!-- 04 全站内容搜索 -->
+  <section aria-labelledby="h-search">
+    <h2 id="h-search" class="skip">全站内容搜索</h2>
+    <form class="search-box" action="/search/" method="get" role="search">
+      <label class="skip" for="home-q">搜索本站内容</label>
+      <input id="home-q" type="search" name="q" placeholder="搜索科学上网知识、工具、梯子、机场品牌…" autocomplete="off" />
+      <button class="btn primary" type="submit">搜索</button>
+    </form>
+  </section>
+
+  <!-- 四大核心专题 -->
+  <div class="grid c4">
+    <article class="card"><h3><a href="/wiki/">科学上网知识</a></h3><p>原理、术语、协议与合规边界，从“是什么”讲起。</p></article>
+    <article class="card"><h3><a href="/tools/">科学上网工具及梯子</a></h3><p>客户端、内核、测速与 IP 检测工具，以及梯子的类型与选法。</p></article>
+    <article class="card"><h3><a href="/crawler-proxy/">科学上网爬虫代理</a></h3><p>普通代理与爬虫代理的区别，合法授权的数据采集规范。</p></article>
+    <article class="card"><h3><a href="/providers/">科学上网机场推荐</a></h3><p>{brands.length} 家品牌的价格、线路、客户端与条款资料，附筛选器。</p></article>
+  </div>
+
+  <!-- 05 科学上网知识百科入口 -->
+  <div class="section-head"><h2 id="wiki">科学上网知识百科</h2><a href="/wiki/">全部 {allTerms.length} 个词条 →</a></div>
+  <p>科学上网不是一款软件，而是一类做法：让网络请求经由另一台服务器转发。理解它，先要分清<a href="/wiki/#kxsw">科学上网</a>、<a href="/wiki/#tizi">梯子</a>、<a href="/wiki/#jichang">机场</a>、<a href="/wiki/#vpn">VPN</a>这几个常被混用的词。完整解释见《<a href="/wiki/what-is-kxsw/">科学上网是什么</a>》。</p>
+  <ul class="cols c3">
+    {wikiGroups.map((g) => <li><a href={`/wiki/#${g.key}`}><strong>{g.title}</strong></a><span class="note">：{g.terms.slice(0, 4).map((t) => t.term).join('、')}等 {g.terms.length} 个词条</span></li>)}
+  </ul>
+
+  <!-- 06 科学上网工具分类 -->
+  <div class="section-head"><h2 id="tools">科学上网工具分类</h2><a href="/tools/">工具资料库 →</a></div>
+  <p>科学上网工具按分工可以分成六类。每个工具都有独立的资料页，说明定位、支持系统、官方项目来源、兼容性与安全注意事项。</p>
+  <div class="grid c3">
+    {
+      TOOL_CATEGORIES.map((c) => {
+        const list = tools.filter((t) => t.category === c.key);
+        return (
+          <article class="card">
+            <h3><a href={`/tools/#${c.key}`}>{c.label}</a></h3>
+            <p>{c.desc}</p>
+            <p class="meta">{list.map((t, i) => <>{i > 0 && ' · '}<a href={`/tools/${t.slug}/`}>{t.name.replace(/（.*）/, '')}</a></>)}</p>
+          </article>
+        );
+      })
+    }
+  </div>
+
+  <!-- 07 科学上网梯子知识专题 -->
+  <div class="section-head"><h2 id="tizi">科学上网梯子知识</h2><a href="/tizi/">梯子专题 →</a></div>
+  <p>“梯子”是对各类工具的口语统称，可能指机场订阅、自建代理或 VPN 应用。三者得到的东西、适合的人与付出的代价都不同；线路类型（直连、中转、BGP、IEPL / IPLC 专线）则是影响晚高峰体验与价格的主要因素。<a href="/tizi/">梯子知识专题</a>给出了一套可以自己核对的选购顺序。</p>
+  <ArticleList items={byCat('tizi-tools', 4)} />
+
+  <!-- 08 主流网络客户端介绍 -->
+  <div class="section-head"><h2 id="clients">主流网络客户端介绍</h2><a href="/clients/">客户端专题 →</a></div>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="主流网络客户端">
+    <table>
+      <thead><tr><th scope="col">客户端</th><th scope="col">类型</th><th scope="col">支持系统</th><th scope="col">定位</th></tr></thead>
+      <tbody>
+        {clientTools.map((t) => <tr><th scope="row"><a href={`/tools/${t.slug}/`}>{t.name}</a></th><td>{t.kind}</td><td>{t.systems.join('、')}</td><td>{t.positioning}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">本站没有软件截图与 LOGO 的授权文件，页面不展示截图与 LOGO；下载请前往各资料页列出的官方项目地址。</p>
+
+  <!-- 09 科学上网爬虫梯子专题 -->
+  <div class="section-head"><h2 id="crawler">科学上网爬虫梯子专题</h2><a href="/crawler-proxy/">进入专题 →</a></div>
+  <p>平时上网用的梯子能不能拿来跑爬虫？两者不是同一类产品：机场是面向个人上网的共享代理，商用爬虫代理面向企业数据采集，计费、资源与条款都不同。本站资料库的 {brands.length} 家机场中，没有任何一家的资料载明支持数据采集用途。专题只提供合法、授权的数据采集知识：robots.txt、API 优先、访问频率与数据合规，并在<a href="/crawler-proxy/ip/">爬虫代理 IP</a>一页说明数据中心 IP 与住宅 IP 的区别。</p>
+  <ArticleList items={byCat('crawler', 4)} />
+
+  <!-- 10 科学上网机场推荐 / 11 机场品牌资料卡片 -->
+  <div class="section-head"><h2 id="providers">科学上网机场推荐</h2><a href="/providers/">全部 {brands.length} 家 →</a></div>
+  <Disclosure aff />
+  <p>下面是资料库中编辑展示顺序靠前的 6 家品牌。这个顺序不是测速排名，也不是评分。本站的科学上网推荐只整理可以核对的资料，不评分、不排名；每张卡片的数字都来自品牌资料库，完整资料与核实状态见各品牌资料页。</p>
+  <div class="grid c2">
+    {brands.slice(0, 6).map((b) => <BrandCard brand={b} />)}
+  </div>
+
+  <!-- 12 机场智能筛选中心 -->
+  <div class="section-head"><h2 id="filter">机场智能筛选中心</h2><a href="/providers/#filter">在机场推荐页使用 →</a></div>
+  <p>按月付预算、流量、线路、节点地区、支持系统等条件，从 {brands.length} 家品牌里筛出符合条件的名单。筛选在浏览器内完成，资料未列的字段不会被视为满足条件。</p>
+  <BrandFilter target="home-brand-list" />
+  <div class="grid c3" id="home-brand-list">
+    {brands.map((b) => <BrandCard brand={b} level="h4" compact />)}
+  </div>
+
+  <!-- 13 网络服务价格对比 -->
+  <div class="section-head"><h2 id="pricing">网络服务价格对比</h2><a href="/pricing/">完整价格表 →</a></div>
+  <p>下表按常规最低月付由低到高列出 8 家，仅作预览；“每 GB 成本”等于月付价除以每月流量。完整的 {brands.length} 家对比、年付折算与口径说明见<a href="/pricing/">价格对比</a>。</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="价格对比预览">
+    <table>
+      <thead><tr><th scope="col">品牌</th><th scope="col">常规最低月付</th><th scope="col">对应流量</th><th scope="col">每 GB 成本</th><th scope="col">线路类型</th></tr></thead>
+      <tbody>
+        {cheapest.map((b) => <tr><th scope="row"><a href={`/providers/${b.slug}/`}>{b.name}</a></th><td>{yuan(b.price.minMonthly)}</td><td>{b.price.minMonthlyGb} GB/月</td><td>约 ¥{b.price.minMonthlyPerGb?.toFixed(2)}</td><td>{b.lineTags.join(' / ') || '待核实'}</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+  <p class="note">资料核对日期 {SITE.dataDate}，未使用优惠码，实际价格以各品牌结算页为准。低价不代表线路质量。</p>
+
+  <!-- 14 网络性能及测速研究 -->
+  <div class="section-head"><h2 id="performance">网络性能及测速研究</h2><a href="/speed-test/">测速研究 →</a></div>
+  <p>本站目前没有独立测试资料。资料库中有 {brands.filter((b) => !b.tests.none).length} 家品牌附有测试记录，全部由品牌站长或品牌方提供，其中 {charts.length} 家有节点延迟图。这些记录的测试时段各不相同，不能用来比较品牌优劣；读法与局限见<a href="/stability/">稳定性研究</a>与<a href="/speed-test/">测速研究</a>。</p>
+  <ul class="cols">
+    {charts.map((b) => <li><a href={`/providers/${b.slug}/#tests`}>{b.name}</a><span class="note">：{testKinds(b)}</span></li>)}
+  </ul>
+
+  <!-- 15 科学上网新手知识 -->
+  <div class="section-head"><h2 id="guides">科学上网新手知识</h2><a href="/guides/">新手指南 →</a></div>
+  <p>新手最需要的不是某个软件的点击步骤，而是一条决策顺序：先懂节点、订阅、客户端三个概念，再确定设备与用量，然后才是挑选服务与安全使用。<a href="/guides/">新手指南</a>把这条顺序分成六步。</p>
+  <ArticleList items={byCat('core', 4)} />
+
+  <!-- 16 网络协议知识 -->
+  <div class="section-head"><h2 id="protocols">网络协议知识</h2><a href="/protocols/">协议专题 →</a></div>
+  <p>协议决定客户端与节点之间如何建立连接与加密，但不决定速度；线路与节点负载的影响更大。</p>
+  <dl>
+    {protoTerms.map((t) => (<><dt><strong><a href={`/wiki/#${t.id}`}>{t.term}</a></strong></dt><dd>{t.def}</dd></>))}
+  </dl>
+
+  <!-- 17 Windows、macOS、Android、iOS 专题 -->
+  <div class="section-head"><h2 id="systems">Windows、macOS、Android、iOS 专题</h2><a href="/clients/">客户端政策对照 →</a></div>
+  <div class="grid c4">
+    {systems.map((s) => <article class="card"><h3><a href={s.href}>{s.name}</a></h3><p>{s.desc}</p><p class="meta">资料载明支持的品牌：{brands.filter((b) => b.clients.systems.includes(s.name)).length} 家</p></article>)}
+  </div>
+
+  <!-- 18 科学上网原创文章中心 -->
+  <div class="section-head"><h2 id="articles">科学上网原创文章中心</h2><a href="/articles/">全部 {articles.length} 篇 →</a></div>
+  <div class="grid c2">
+    {
+      Object.entries(ARTICLE_CATEGORIES).map(([k, c]) => (
+        <article class="card">
+          <h3><a href={`/articles/#${k}`}>{c.label}</a></h3>
+          <p class="meta">{c.desc} · {articles.filter((a) => a.data.category === k).length} 篇</p>
+          <ul class="link-list">
+            {articles.filter((a) => a.data.category === k).slice(4, 7).map((a) => <li><a href={`/articles/${a.id}/`}>{a.data.h1}</a></li>)}
+          </ul>
+        </article>
+      ))
+    }
+  </div>
+
+  <!-- 19 网络安全与风险观察 -->
+  <div class="section-head"><h2 id="security">网络安全与风险观察</h2><a href="/risk/">风险观察 →</a></div>
+  <div class="grid c2">
+    <article class="card"><h3><a href="/security/">网络安全指南</a></h3><p>节点运营者能看到什么，订阅链接为什么等同账号凭证，客户端从哪里下载，怎样检查 DNS 与 WebRTC 泄漏。</p></article>
+    <article class="card"><h3><a href="/risk/">风险观察</a></h3><p>合规风险、服务停运与调价、预付费的资金风险，以及围绕机场的信息环境。请读者遵守所在地的法律法规。</p></article>
+  </div>
+
+  <!-- 20 科学上网常见问题 -->
+  <div class="section-head"><h2 id="faq">科学上网常见问题</h2><a href="/faq/">全部 64 个问题 →</a></div>
+  <div class="faq">
+    {homeFaq.map((f) => (<details><summary>{f.q}</summary><div class="a"><p>{f.a}{f.link && <> <a href={f.link.href}>{f.link.label} →</a></>}</p></div></details>))}
+  </div>
+
+  <!-- 21 作者编辑与评测规范 -->
+  <div class="section-head"><h2 id="editor">作者编辑与评测规范</h2><a href="/methodology/">评测方法 →</a></div>
+  <div class="author-card" style="margin-top:0">
+    <span class="avatar" aria-hidden="true">凯</span>
+    <div>
+      <p><strong><a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></strong> · {AUTHOR.role}</p>
+      <p>{AUTHOR.bioShort}</p>
+      <p class="note">本站的规则：品牌宣称、提供方记录与本站看法分开标注；没有测试资料就不评分；品牌分类只看资料证据；展示顺序是编辑顺序，不冒充排名。品牌分类现状：{catCount.filter((c) => c.n > 0).map((c) => `${c.label} ${c.n} 家`).join('、')}；代理网络研究型暂无品牌。</p>
+      <p><a href="/about/">关于本站</a> · <a href="/disclosure/">推广合作披露</a> · <a href="/contact/">内容纠错</a></p>
+    </div>
+  </div>
+</Base>

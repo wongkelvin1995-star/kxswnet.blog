@@ -1,0 +1,82 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Disclosure from '../../components/Disclosure.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import BrandFilter from '../../components/BrandFilter.astro';
+import DataTable from '../../components/DataTable.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { brands, CATEGORIES, classify } from '../../lib/brands';
+import { buildModule } from '../../lib/modules';
+import { webPageLd } from '../../lib/seo';
+import { SITE, AUTHOR } from '../../data/site';
+
+const path = '/providers/';
+const title = `科学上网机场推荐：${brands.length} 家机场品牌资料与智能筛选`;
+const description = `科学上网机场推荐专题整理 ${brands.length} 家机场品牌的套餐价格、线路节点、客户端政策与退款条款，提供按预算、流量、线路筛选的工具。资料核对日期 ${SITE.dataDate}，含推广披露。`;
+const published = new Date('2026-12-11');
+const modified = new Date('2026-12-11');
+const articles = (await getCollection('articles', (a) => a.data.category === 'providers' && !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const catCount = CATEGORIES.map((c) => ({ ...c, n: brands.filter((b) => classify(b).some((x) => x.key === c.key)).length }));
+---
+
+<Base title={title} description={description} path={path} crumbs={[{ name: '机场推荐', href: path }]} jsonLd={[webPageLd({ type: 'CollectionPage', path, title, description, published, modified })]} published={published} modified={modified}>
+  <h1>科学上网机场推荐：{brands.length} 家品牌资料与筛选</h1>
+  <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>资料核对日期：{SITE.dataDate}</span><span>页面更新：<time datetime="2026-12-11">2026-12-11</time></span></p>
+  <Disclosure aff />
+
+  <p class="lead">“机场”是中文用户对付费代理订阅服务的俗称。本页把资料库里 {brands.length} 家机场品牌的公开资料整理成统一格式：套餐价格、线路类型、节点地区、客户端政策、退款与试用条款，并说明每一项资料的来源与核实状态。</p>
+  <p>阅读前请先了解三点。第一，本页指向各品牌官网的链接都是推广链接，读者经链接注册或购买时本站可能获得返利。第二，下面的顺序是<strong>编辑展示顺序</strong>，不是测速排名，也不是评分高低。第三，本站目前没有自己的测试资料，页面出现的延迟与测速记录都由品牌方或品牌站长提供，本站不给任何品牌打分。</p>
+
+  <nav class="toc" aria-label="本页目录">
+    <strong>本页目录</strong>
+    <ol class="two">
+      <li><a href="#filter">机场智能筛选</a></li>
+      <li><a href="#brands">品牌资料卡片</a></li>
+      <li><a href="#category">品牌分类说明</a></li>
+      <li><a href="#verify">核实状态一览</a></li>
+      <li><a href="#how">怎样使用这些资料</a></li>
+      <li><a href="#articles">相关文章</a></li>
+    </ol>
+  </nav>
+
+  <h2 id="filter">机场智能筛选</h2>
+  <p>筛选器直接读取下方品牌卡片里的资料字段，在浏览器内完成筛选，不会生成新的网址。某个品牌的资料没有某个字段时，它不会被当作“满足条件”。</p>
+  <BrandFilter target="brand-list" />
+
+  <h2 id="brands">品牌资料卡片</h2>
+  <div class="grid c2" id="brand-list">
+    {brands.map((b) => <BrandCard brand={b} />)}
+  </div>
+
+  <h2 id="category">品牌分类说明</h2>
+  <p>分类只看资料库里的字段是否满足公开的规则，与推广佣金无关；一个品牌可以同时属于多个类别，资料不足时不归类。完整的分类结果与证据见<a href="/methodology/">评测方法</a>。</p>
+  <div class="table-wrap" tabindex="0" role="region" aria-label="品牌分类规则">
+    <table>
+      <thead><tr><th scope="col">类别</th><th scope="col">归类规则</th><th scope="col">品牌数</th></tr></thead>
+      <tbody>
+        {catCount.map((c) => <tr><th scope="row">{c.label}</th><td>{c.rule}</td><td>{c.n} 家</td></tr>)}
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="verify">核实状态一览</h2>
+  <p>“已核实”只覆盖资料库核实声明提到的范围，各状态按各自的证据单独判断。</p>
+  <DataTable mod={buildModule('verification-matrix')} />
+
+  <h2 id="how">怎样使用这些资料</h2>
+  <p>先用筛选器按预算和流量缩小范围，再进入品牌资料页核对三件事：套餐的流量重置规则、订阅链接的获取方式、退款与试用条款。资料页的“已知限制”一节列出了从资料里能看到的限制。</p>
+  <p>价格适合横向比较，线路类型与测试记录则不适合：线路类型是品牌载明的信息，测试记录的时段与环境各不相同。想了解这些概念，可以先读<a href="/tizi/">梯子知识专题</a>和<a href="/stability/">稳定性研究</a>；想直接比价，可以看<a href="/pricing/">价格对比</a>与<a href="/compare/">多维度对比</a>。</p>
+  <p>首次购买建议选择月付或最小的套餐，在自己常用的时段使用几天，再决定是否购买长周期。任何品牌都可能调整价格、线路或停止运营，这是这类服务共有的风险，详见<a href="/risk/">风险观察</a>。</p>
+
+  {
+    articles.length > 0 && (
+      <>
+        <h2 id="articles">相关文章</h2>
+        <ArticleList items={articles} />
+      </>
+    )
+  }
+  <AuthorCard />
+</Base>

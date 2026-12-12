@@ -1,0 +1,12 @@
+---
+import { AUTHOR } from '../data/site';
+---
+
+<aside class="author-card" aria-label="作者介绍">
+  <span class="avatar" aria-hidden="true">凯</span>
+  <div>
+    <p><strong>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></strong></p>
+    <p>{AUTHOR.bioShort}</p>
+    <p class="note">发现内容有误或已过期？请通过<a href="/contact/">联系我们</a>页面指出，核实后会更正并如实更新修改时间。</p>
+  </div>
+</aside>

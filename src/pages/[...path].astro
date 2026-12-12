@@ -1,0 +1,197 @@
+---
+/** 专题页与固定页面：正文来自 src/content/pages/*.md，数据模块由品牌数据库与工具库生成 */
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import Disclosure from '../components/Disclosure.astro';
+import DataTable from '../components/DataTable.astro';
+import ArticleList from '../components/ArticleList.astro';
+import AuthorCard from '../components/AuthorCard.astro';
+import { webPageLd, personLd, isoDate, abs, type Crumb } from '../lib/seo';
+import { buildModule, hasModule, MODULE_HEADINGS, brandsBySystem } from '../lib/modules';
+import { labelMap } from '../lib/links';
+import { tools, toolsBySystem, OPEN_SOURCE_SLUGS } from '../data/tools';
+import { brands } from '../lib/brands';
+import { AUTHOR, ARTICLE_CATEGORIES } from '../data/site';
+
+export async function getStaticPaths() {
+  const pages = await getCollection('pages');
+  return pages.map((entry) => ({ params: { path: entry.data.path }, props: { entry } }));
+}
+interface Props {
+  entry: CollectionEntry<'pages'>;
+}
+const { entry } = Astro.props;
+const d = entry.data;
+const { Content, headings } = await render(entry);
+const path = `/${d.path}/`;
+const labels = await labelMap();
+const mods = (d.module || '').split(',').map((s) => s.trim()).filter(Boolean);
+const tableMods = mods.filter(hasModule);
+const system = mods.find((m) => m.startsWith('system:'))?.slice(7);
+const showOpenSource = mods.includes('open-source-tools');
+const showAllArticles = mods.includes('all-articles');
+const showToolCards = mods.includes('tool-cards');
+
+// 面包屑：二级路径挂在上级专题下
+const crumbs: Crumb[] = [];
+const parts = d.path.split('/');
+if (parts.length > 1) {
+  const parent = `/${parts[0]}/`;
+  crumbs.push({ name: labels.get(parent) || parts[0], href: parent });
+}
+crumbs.push({ name: d.navLabel, href: path });
+
+const allArticles = (await getCollection('articles', (a) => !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const catArticles = allArticles.filter((a) => d.articleCategories.includes(a.data.category));
+const modToc = tableMods.map((m) => ({ depth: 2, slug: `mod-${m}`, text: MODULE_HEADINGS[m] || '资料表' }));
+const extraToc = [
+  ...(system ? [{ depth: 2, slug: 'system-tools', text: `${system} 可用的客户端` }, { depth: 2, slug: 'system-brands', text: `官方客户端支持 ${system} 的品牌` }] : []),
+  ...(showOpenSource ? [{ depth: 2, slug: 'open-source', text: '开源免费的客户端与内核' }] : []),
+  ...(showToolCards ? [{ depth: 2, slug: 'tool-cards', text: '常见客户端一览' }] : []),
+];
+const bodyToc = headings.filter((h) => h.depth === 2);
+const toc = d.modulePosition === 'before' ? [...modToc, ...extraToc, ...bodyToc] : [...bodyToc, ...modToc, ...extraToc];
+
+const ld: object[] = [webPageLd({ type: d.schemaType, path, title: d.title, description: d.description, published: d.published, modified: d.updated })];
+if (d.schemaType === 'ProfilePage') ld[0] = { ...ld[0], mainEntity: { ...personLd(), description: AUTHOR.bioShort, mainEntityOfPage: abs(path) } };
+const sysTools = system ? toolsBySystem(system) : [];
+const sysBrands = system ? brandsBySystem(system) : [];
+const noSysInfo = brands.filter((b) => !b.clients.systemsRaw);
+const clientTools = tools.filter((t) => ['proxy-client', 'clash', 'brand'].includes(t.category));
+---
+
+<Base title={d.title} description={d.description} path={path} crumbs={crumbs} jsonLd={ld} published={d.published} modified={d.updated}>
+  <article>
+    <h1>{d.h1}</h1>
+    <p class="byline">
+      <span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span>
+      <span>发布：<time datetime={isoDate(d.published)}>{isoDate(d.published)}</time></span>
+      <span>更新：<time datetime={isoDate(d.updated)}>{isoDate(d.updated)}</time></span>
+    </p>
+    {d.disclosure && <Disclosure aff />}
+    {d.lead && <p class="lead">{d.lead}</p>}
+
+    {
+      toc.length > 2 && (
+        <nav class="toc" aria-label="本页目录">
+          <strong>本页目录</strong>
+          <ol class={toc.length > 6 ? 'two' : undefined}>
+            {toc.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ol>
+        </nav>
+      )
+    }
+
+    {d.modulePosition === 'before' && tableMods.map((m) => (<><h2 id={`mod-${m}`}>{MODULE_HEADINGS[m] || '资料表'}</h2><DataTable mod={buildModule(m)} /></>))}
+
+    <div class="prose">
+      <Content />
+    </div>
+
+    {d.modulePosition === 'after' && tableMods.map((m) => (<><h2 id={`mod-${m}`}>{MODULE_HEADINGS[m] || '资料表'}</h2><DataTable mod={buildModule(m)} /></>))}
+
+    {
+      system && (
+        <>
+          <h2 id="system-tools">{system} 可用的客户端</h2>
+          <div class="grid c2">
+            {sysTools.filter((t) => !['speed', 'ip'].includes(t.category)).map((t) => (
+              <article class="card">
+                <h3><a href={`/tools/${t.slug}/`}>{t.name}</a></h3>
+                <p class="meta">{t.kind}</p>
+                <p>{t.positioning}</p>
+              </article>
+            ))}
+          </div>
+          <h2 id="system-brands">官方客户端支持 {system} 的品牌</h2>
+          <p>资料库 {brands.length} 家品牌中，有 {sysBrands.length} 家的资料载明官方客户端支持 {system}{noSysInfo.length > 0 && `；另有 ${noSysInfo.length} 家（${noSysInfo.map((b) => b.name).join('、')}）的资料未列支持系统，待核实`}。以下按编辑展示顺序列出：</p>
+          <ul class="cols c3">
+            {sysBrands.map((b) => <li><a href={`/providers/${b.slug}/`}>{b.name}</a></li>)}
+          </ul>
+          <p class="note">“支持”依据品牌资料，本站没有逐一安装验证。部分品牌的 iOS 端通过第三方客户端登录，详见各品牌资料页。</p>
+        </>
+      )
+    }
+
+    {
+      showOpenSource && (
+        <>
+          <h2 id="open-source">开源免费的客户端与内核</h2>
+          <div class="grid c2">
+            {tools.filter((t) => OPEN_SOURCE_SLUGS.includes(t.slug)).map((t) => (
+              <article class="card">
+                <h3><a href={`/tools/${t.slug}/`}>{t.name}</a></h3>
+                <p class="meta">{t.kind} · {t.systems.join('、')}</p>
+                <p>{t.positioning}</p>
+              </article>
+            ))}
+          </div>
+        </>
+      )
+    }
+
+    {
+      showToolCards && (
+        <>
+          <h2 id="tool-cards">常见客户端一览</h2>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="常见客户端一览">
+            <table>
+              <thead><tr><th scope="col">客户端</th><th scope="col">类型</th><th scope="col">支持系统</th><th scope="col">订阅兼容性</th></tr></thead>
+              <tbody>
+                {clientTools.map((t) => <tr><th scope="row"><a href={`/tools/${t.slug}/`}>{t.name}</a></th><td>{t.kind}</td><td>{t.systems.join('、')}</td><td>{t.compatibility}</td></tr>)}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )
+    }
+
+    {
+      catArticles.length > 0 && (
+        <>
+          <h2 id="articles">相关原创文章</h2>
+          <ArticleList items={catArticles} showCategory={d.articleCategories.length > 1} />
+        </>
+      )
+    }
+
+    {
+      showAllArticles && (
+        <>
+          <h2 id="all-articles">凯文在本站撰写与编辑的文章（{allArticles.length} 篇）</h2>
+          {
+            Object.entries(ARTICLE_CATEGORIES).map(([k, c]) => (
+              <>
+                <h3>{c.label}</h3>
+                <ArticleList items={allArticles.filter((a) => a.data.category === k)} showSummary={false} />
+              </>
+            ))
+          }
+        </>
+      )
+    }
+
+    {
+      d.sources.length > 0 && (
+        <>
+          <h2 id="sources">资料来源</h2>
+          <ul>
+            {d.sources.map((s) => <li>{s.url ? <a href={s.url} rel="noopener nofollow" target="_blank">{s.name}</a> : s.name}{s.note && `（${s.note}）`}</li>)}
+          </ul>
+        </>
+      )
+    }
+
+    {
+      d.related.length > 0 && (
+        <>
+          <h2 id="related">相关专题</h2>
+          <ul class="cols">
+            {d.related.map((r) => <li><a href={r}>{labels.get(r) || r}</a></li>)}
+          </ul>
+        </>
+      )
+    }
+    {d.section !== 'site' || d.schemaType === 'ProfilePage' ? <AuthorCard /> : null}
+  </article>
+</Base>

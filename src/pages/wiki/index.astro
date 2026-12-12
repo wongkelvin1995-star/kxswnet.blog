@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import ArticleList from '../../components/ArticleList.astro';
+import AuthorCard from '../../components/AuthorCard.astro';
+import { wikiGroups, allTerms } from '../../data/wiki';
+import { webPageLd } from '../../lib/seo';
+import { AUTHOR } from '../../data/site';
+
+const path = '/wiki/';
+const title = '科学上网知识百科：术语、线路、协议与客户端词条';
+const description = `科学上网知识百科收录 ${allTerms.length} 个常用术语，分为基础概念、线路与网络、协议、客户端与配置、IP 属性与安全五组，每个词条先给定义再说明边界，并链接到对应的专题页。`;
+const published = new Date('2026-12-11');
+const modified = new Date('2026-12-11');
+const articles = (await getCollection('articles', (a) => a.data.category === 'core' && !a.data.draft)).sort((a, b) => a.id.localeCompare(b.id));
+const ld = [
+  webPageLd({ type: 'CollectionPage', path, title, description, published, modified }),
+  {
+    '@context': 'https://schema.org',
+    '@type': 'DefinedTermSet',
+    name: '科学上网知识百科',
+    url: new URL(path, 'https://kxswnet.blog').href,
+    hasDefinedTerm: allTerms.map((t) => ({ '@type': 'DefinedTerm', name: t.term, description: t.def, url: `https://kxswnet.blog${path}#${t.id}` })),
+  },
+];
+---
+
+<Base title={title} description={description} path={path} crumbs={[{ name: '知识百科', href: path }]} jsonLd={ld} published={published} modified={modified}>
+  <h1>科学上网知识百科</h1>
+  <p class="byline"><span>作者编辑：<a href={AUTHOR.path} rel="author">{AUTHOR.name}</a></span><span>发布：<time datetime="2026-12-11">2026-12-11</time></span><span>更新：<time datetime="2026-12-11">2026-12-11</time></span></p>
+  <p class="lead">科学上网这个话题里，一半的困惑来自术语。同一个东西有几种叫法，不同的东西又常被混为一谈。本百科把常见词条分成五组，每条先给出定义，再说明它的边界或容易误解的地方。全站文章使用的术语以这里为准。</p>
+  <p>第一次接触这一主题的读者，建议先读《<a href="/wiki/what-is-kxsw/">科学上网是什么</a>》，再回到这里按需查阅。</p>
+
+  <nav class="toc" aria-label="百科目录">
+    <strong>百科目录</strong>
+    <ol class="two">
+      {wikiGroups.map((g) => <li><a href={`#${g.key}`}>{g.title}（{g.terms.length}）</a></li>)}
+      <li><a href="#articles">核心知识文章</a></li>
+    </ol>
+  </nav>
+
+  {
+    wikiGroups.map((g) => (
+      <section aria-labelledby={g.key}>
+        <h2 id={g.key}>{g.title}</h2>
+        <p>{g.intro}</p>
+        <dl>
+          {
+            g.terms.map((t) => (
+              <>
+                <dt id={t.id}><strong>{t.term}</strong>{t.aka && <span class="note">（{t.aka}）</span>}</dt>
+                <dd>{t.def}{t.more && <> <a href={t.more.href}>{t.more.label} →</a></>}</dd>
+              </>
+            ))
+          }
+        </dl>
+      </section>
+    ))
+  }
+
+  <h2 id="articles">核心知识文章</h2>
+  <ArticleList items={articles} />
+
+  <h2 id="more">延伸阅读</h2>
+  <ul class="cols">
+    <li><a href="/guides/">新手指南：六个步骤</a></li>
+    <li><a href="/tizi/">梯子知识专题</a></li>
+    <li><a href="/protocols/">网络协议知识</a></li>
+    <li><a href="/tools/">科学上网工具资料库</a></li>
+    <li><a href="/security/">网络安全指南</a></li>
+    <li><a href="/faq/">常见问题</a></li>
+  </ul>
+  <AuthorCard />
+</Base>

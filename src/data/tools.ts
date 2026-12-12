@@ -1,0 +1,330 @@
+/**
+ * 科学上网工具资料库。
+ * 只收录编辑能够确认项目来源的工具；版本号变化快，本站不写具体版本，统一引导到官方发布页。
+ * 本站没有工具的操作截图与 LOGO 授权文件，因此页面不展示软件截图与 LOGO。
+ */
+export interface Tool {
+  slug: string;
+  name: string;
+  category: string;
+  kind: string;
+  positioning: string;
+  systems: string[];
+  features: string[];
+  source: { label: string; url: string }[];
+  license?: string;
+  compatibility: string;
+  version: string;
+  limits: string[];
+  safety: string[];
+  body: string[];
+  related: string[];
+  title: string;
+  description: string;
+}
+
+export const TOOL_CATEGORIES = [
+  { key: 'proxy-client', label: '网络代理客户端', desc: '导入订阅或节点配置、负责分流与连接的图形客户端。' },
+  { key: 'clash', label: 'Clash 相关客户端', desc: '使用 Clash 配置格式的内核与图形客户端。' },
+  { key: 'vpn', label: 'VPN 客户端', desc: '基于 WireGuard、OpenVPN 等标准 VPN 协议的客户端。' },
+  { key: 'brand', label: '品牌专属客户端', desc: '机场品牌自行发布、账号登录即用的客户端。' },
+  { key: 'speed', label: '网络测速工具', desc: '测量带宽、延迟、抖动的在线或本地工具。' },
+  { key: 'ip', label: 'IP 信息检测工具', desc: '查看出口 IP 归属、类型与泄漏情况的检测页面。' },
+] as const;
+
+const VERSION_NOTE = '版本更新频繁，本站不记录具体版本号，请以官方发布页显示的最新稳定版为准。';
+
+export const tools: Tool[] = [
+  {
+    slug: 'clash-verge-rev',
+    name: 'Clash Verge Rev',
+    category: 'clash',
+    kind: '桌面图形客户端',
+    positioning: '基于 mihomo 内核的跨平台桌面代理客户端，是 Clash Verge 的社区延续版本。',
+    systems: ['Windows', 'macOS', 'Linux'],
+    features: ['导入订阅链接并管理多份配置', '规则、全局、直连三种代理模式', '系统代理与 TUN 模式', '内置 mihomo 内核，支持配置覆写与脚本扩展', '节点延迟测试与分组切换'],
+    source: [{ label: 'GitHub 项目主页', url: 'https://github.com/clash-verge-rev/clash-verge-rev' }],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '读取 Clash / mihomo 格式的配置与订阅。品牌方只提供专属客户端时，需要先按该品牌的政策取得订阅链接。',
+    version: VERSION_NOTE,
+    limits: ['没有 iOS 与 Android 版本', 'TUN 模式需要管理员权限或安装系统服务', '界面与功能随版本变化，旧教程可能已不适用'],
+    safety: ['只从官方 GitHub 发布页下载安装包，警惕搜索结果里的同名下载站', '订阅链接等同账号凭证，不要截图外传', '开启 TUN 模式会接管全部流量，使用完毕及时关闭'],
+    body: [
+      'Clash Verge Rev 是目前桌面端使用面较广的 Clash 系图形客户端之一。它本身不实现代理协议，协议与分流由内置的 mihomo 内核完成，图形界面负责订阅管理、模式切换与系统集成。',
+      '对普通用户来说，它的作用是把“订阅链接”变成可以点击切换的节点列表：导入订阅后选择代理模式，再打开系统代理或 TUN 模式即可。规则模式下，国内流量直连、其余流量走代理，是日常最常用的设置。',
+      '它适合需要在 Windows、macOS、Linux 上自行管理规则的用户。如果你使用的机场只提供自己的专属客户端，是否能在 Clash Verge Rev 里使用，取决于品牌是否提供订阅链接，本站品牌资料页的“设备与客户端”一节记录了各家的政策。',
+    ],
+    related: ['/tools/mihomo/', '/tools/flclash/', '/clients/', '/windows/', '/macos/'],
+    title: 'Clash Verge Rev：桌面端 Clash 客户端介绍与注意事项',
+    description: 'Clash Verge Rev 是基于 mihomo 内核的 Windows、macOS、Linux 桌面代理客户端。本页介绍它的定位、功能特点、官方项目来源、兼容性、已知限制与安全注意事项。',
+  },
+  {
+    slug: 'mihomo',
+    name: 'mihomo（原 Clash.Meta）',
+    category: 'clash',
+    kind: '代理内核',
+    positioning: '由 MetaCubeX 维护的开源代理内核，兼容 Clash 配置格式，是多数 Clash 系图形客户端的底层。',
+    systems: ['Windows', 'macOS', 'Linux', 'Android（经由图形客户端）'],
+    features: ['兼容 Clash 配置格式并扩展了更多字段', '支持 Shadowsocks、VMess、VLESS、Trojan、Hysteria2、TUIC、WireGuard 等多种协议', '规则分流、策略组、规则集（rule-providers）', 'TUN 模式与 DNS 模块（fake-ip 等）'],
+    source: [
+      { label: 'GitHub 项目主页', url: 'https://github.com/MetaCubeX/mihomo' },
+      { label: '官方文档', url: 'https://wiki.metacubex.one/' },
+    ],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '内核本身没有图形界面，通常随 Clash Verge Rev、FlClash 等客户端一起使用，也可以在服务器或路由器上以命令行方式运行。',
+    version: VERSION_NOTE,
+    limits: ['单独使用需要手写 YAML 配置，对新手不友好', '不同客户端内置的内核版本不一致，同一份配置的表现可能不同'],
+    safety: ['配置文件里包含节点凭证，分享排错日志前先脱敏', '外部控制端口（external-controller）不要暴露到公网'],
+    body: [
+      'mihomo 的前身是 Clash.Meta。原版 Clash 内核的仓库在 2023 年 11 月被作者删除并停止维护之后，mihomo 成为社区里最常用的 Clash 兼容内核，多数仍在更新的 Clash 系客户端都以它为底层。',
+      '理解 mihomo 有助于看懂客户端里的设置项：代理模式、策略组、规则集、DNS 模式这些概念都来自内核。图形客户端只是把它们做成了开关和列表。',
+      '如果你只是日常使用，不需要直接接触内核；当遇到“某个协议客户端不支持”“规则不生效”之类的问题时，再去查内核文档会更有效。',
+    ],
+    related: ['/tools/clash-verge-rev/', '/tools/flclash/', '/protocols/', '/wiki/'],
+    title: 'mihomo 内核：原 Clash.Meta 的定位、协议支持与使用边界',
+    description: 'mihomo 原名 Clash.Meta，由 MetaCubeX 维护，是多数 Clash 系客户端使用的代理内核。本页说明它与图形客户端的分工、支持的协议类型、官方来源与注意事项。',
+  },
+  {
+    slug: 'flclash',
+    name: 'FlClash',
+    category: 'clash',
+    kind: '多平台图形客户端',
+    positioning: '基于 Flutter 与 mihomo 内核的开源多平台代理客户端，界面风格统一。',
+    systems: ['Android', 'Windows', 'macOS', 'Linux'],
+    features: ['导入订阅并管理多份配置', '规则 / 全局 / 直连模式切换', 'Android 端可按应用分流', '支持 WebDAV 同步配置（以项目说明为准）'],
+    source: [{ label: 'GitHub 项目主页', url: 'https://github.com/chen08209/FlClash' }],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '读取 Clash / mihomo 格式的订阅。没有 iOS 版本。',
+    version: VERSION_NOTE,
+    limits: ['没有 iOS 版本', '项目相对年轻，功能与界面变化较快'],
+    safety: ['从官方 GitHub 发布页获取安装包', 'Android 端授予 VPN 权限后会接管设备流量，注意只安装可信来源的版本'],
+    body: [
+      'FlClash 用同一套界面覆盖 Android 与桌面系统，适合希望手机和电脑使用同一款客户端的用户。它同样使用 mihomo 内核，因此配置与订阅格式与其他 Clash 系客户端一致。',
+      '在 Android 上，FlClash 通过系统的 VPN 接口接管流量，可以设置哪些应用走代理。桌面端则提供系统代理与 TUN 两种方式。',
+      '选择 FlClash 还是 Clash Verge Rev，更多是使用习惯问题：两者内核相同，协议支持的差别主要来自各自内置的内核版本。',
+    ],
+    related: ['/tools/mihomo/', '/tools/clash-verge-rev/', '/android/', '/clients/'],
+    title: 'FlClash：Android 与桌面通用的 Clash 客户端介绍',
+    description: 'FlClash 是基于 Flutter 与 mihomo 内核的开源代理客户端，支持 Android、Windows、macOS、Linux。本页介绍它的定位、功能、官方项目来源、兼容性与注意事项。',
+  },
+  {
+    slug: 'shadowrocket',
+    name: 'Shadowrocket（小火箭）',
+    category: 'proxy-client',
+    kind: 'iOS 规则代理客户端',
+    positioning: 'iOS 平台上常用的付费规则代理客户端，支持订阅导入与多种协议。',
+    systems: ['iOS', 'iPadOS'],
+    features: ['通过订阅链接或二维码添加节点', '支持 Shadowsocks、VMess、VLESS、Trojan、Hysteria2 等常见协议', '规则分流与配置文件', '节点连通性测试'],
+    source: [{ label: 'App Store（非中国大陆区）', url: 'https://apps.apple.com/app/shadowrocket/id932747118' }],
+    compatibility: '多数机场订阅提供 Shadowrocket 可识别的格式。本站资料库里的品牌是否支持导入，见各品牌资料页“第三方客户端”字段。',
+    version: '通过 App Store 更新，以商店页面显示的版本为准。',
+    limits: ['付费应用，中国大陆区 App Store 不提供，需要使用其他地区的 Apple ID 购买', '不是开源软件，无法审计代码', '没有 Android 与 Windows 版本'],
+    safety: ['不要使用他人出售或共享的 Apple ID 下载，存在账号被锁、设备被远程抹除与隐私泄露的风险', '只通过 App Store 安装，不安装来历不明的企业签名版本', '订阅链接不要粘贴到不可信的“订阅转换”网站'],
+    body: [
+      'Shadowrocket 在中文用户里常被叫作“小火箭”，是 iOS 上历史较久的规则代理客户端。它把节点管理、规则分流、延迟测试集成在一个应用里，上手门槛比手写配置低。',
+      '获取它的前提是拥有一个非中国大陆区的 Apple ID 并完成购买。这一步是很多新用户遇到的第一个障碍，也因此衍生出出售共享账号的灰色生意，这类账号的风险远大于节省下来的费用。',
+      '如果你使用的机场主要提供自家 iOS 客户端，Shadowrocket 不是必需品；需要自行管理规则、或同时使用多个订阅时，它才更有价值。',
+    ],
+    related: ['/ios/', '/clients/', '/tools/sing-box/', '/security/'],
+    title: 'Shadowrocket（小火箭）：iOS 代理客户端的定位与获取条件',
+    description: 'Shadowrocket 俗称小火箭，是 iOS 上的付费规则代理客户端。本页说明它的功能定位、获取条件、与机场订阅的兼容性、已知限制，以及共享 Apple ID 的风险。',
+  },
+  {
+    slug: 'sing-box',
+    name: 'sing-box',
+    category: 'proxy-client',
+    kind: '通用代理平台（内核 + 官方客户端）',
+    positioning: '由 SagerNet 维护的开源通用代理平台，使用 JSON 配置，提供多平台官方图形客户端。',
+    systems: ['Android', 'iOS', 'macOS', 'Windows', 'Linux'],
+    features: ['支持多种入站与出站协议', '路由规则与规则集', 'TUN 入站与 DNS 模块', '官方提供 Android 与 Apple 平台的图形客户端'],
+    source: [
+      { label: 'GitHub 项目主页', url: 'https://github.com/SagerNet/sing-box' },
+      { label: '官方文档', url: 'https://sing-box.sagernet.org/' },
+    ],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '使用自己的 JSON 配置格式，与 Clash 的 YAML 配置不通用。机场是否提供 sing-box 格式的订阅因品牌而异。',
+    version: VERSION_NOTE,
+    limits: ['配置格式随版本演进，旧配置在新版本上可能需要迁移', '官方客户端功能相对精简，更依赖配置文件本身', 'Windows 与 Linux 以命令行为主，图形界面多来自第三方项目'],
+    safety: ['iOS 版通过 App Store 或官方说明的渠道获取', '配置文件包含节点凭证，注意保管'],
+    body: [
+      'sing-box 把自己定位为“通用代理平台”：它既可以作为客户端内核，也可以作为服务端运行。和 Clash 系相比，它的配置更接近底层，灵活但需要更多学习成本。',
+      '对多数只想导入订阅就用的读者，直接使用 sing-box 官方客户端并不是最省事的选择；基于它开发的 Hiddify 等图形客户端在易用性上做了更多工作。',
+      '如果你的机场提供 sing-box 订阅，或者你需要某些只有 sing-box 支持的特性，再考虑它会更合适。',
+    ],
+    related: ['/tools/hiddify/', '/protocols/', '/clients/', '/tools/mihomo/'],
+    title: 'sing-box：通用代理平台的定位、配置特点与使用边界',
+    description: 'sing-box 是 SagerNet 维护的开源通用代理平台，使用 JSON 配置并提供多平台客户端。本页介绍它的定位、与 Clash 系的差别、官方来源、已知限制与注意事项。',
+  },
+  {
+    slug: 'hiddify',
+    name: 'Hiddify',
+    category: 'proxy-client',
+    kind: '多平台图形客户端',
+    positioning: '基于 sing-box 的开源多平台代理客户端，强调开箱即用。',
+    systems: ['Android', 'iOS', 'Windows', 'macOS', 'Linux'],
+    features: ['导入订阅链接后自动选择节点', '支持多种订阅格式（以项目说明为准）', '系统代理与 VPN / TUN 模式', '界面简洁，设置项较少'],
+    source: [{ label: 'GitHub 项目主页', url: 'https://github.com/hiddify/hiddify-app' }],
+    compatibility: '可以读取多种常见订阅格式，具体支持范围以项目说明为准；个别机场的订阅可能需要转换。',
+    version: VERSION_NOTE,
+    limits: ['可调整的高级选项比 Clash 系客户端少', '不同平台的功能进度不完全一致'],
+    safety: ['从官方 GitHub 发布页或官方应用商店页面获取', '警惕名称相近的仿冒应用'],
+    body: [
+      'Hiddify 的思路是把 sing-box 的能力包装成尽量少操作的客户端：粘贴订阅、点击连接。它覆盖的平台较全，适合希望在手机和电脑上使用同一款开源客户端的用户。',
+      '代价是可调项少。需要细致控制规则与策略组的用户，可能会觉得它不够灵活。',
+      '和其他第三方客户端一样，能否在 Hiddify 里使用某家机场，取决于品牌是否提供订阅链接以及订阅格式。',
+    ],
+    related: ['/tools/sing-box/', '/clients/', '/android/', '/ios/'],
+    title: 'Hiddify：基于 sing-box 的多平台代理客户端介绍',
+    description: 'Hiddify 是基于 sing-box 的开源多平台代理客户端，支持 Android、iOS、Windows、macOS、Linux。本页介绍它的定位、功能特点、官方项目来源与已知限制。',
+  },
+  {
+    slug: 'v2rayng',
+    name: 'v2rayNG',
+    category: 'proxy-client',
+    kind: 'Android 客户端',
+    positioning: '由 2dust 维护的 Android 开源代理客户端，使用 Xray / v2fly 内核。',
+    systems: ['Android'],
+    features: ['通过订阅、二维码或剪贴板导入节点', '支持 VMess、VLESS、Trojan、Shadowsocks 等协议', '按应用分流', '节点延迟测试'],
+    source: [{ label: 'GitHub 项目主页', url: 'https://github.com/2dust/v2rayNG' }],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '读取 V2Ray / Xray 系的分享链接与订阅。只提供 Clash 格式订阅的机场需要转换后才能使用。',
+    version: VERSION_NOTE,
+    limits: ['只有 Android 版本', '规则分流能力不如 Clash 系客户端细致', '对部分较新的协议支持取决于内置内核版本'],
+    safety: ['从官方 GitHub 发布页或可信应用商店获取，应用市场里存在同名仿冒应用', '授予 VPN 权限前确认安装来源'],
+    body: [
+      'v2rayNG 是 Android 上历史较久的开源客户端，界面直接，节点以列表形式呈现。它不使用 Clash 配置，而是读取 V2Ray / Xray 系的节点链接。',
+      '它适合节点数量不多、不需要复杂规则的场景。若你的订阅是 Clash 格式，FlClash 这类 Clash 系客户端会更直接。',
+      '同一作者还维护桌面端的 v2rayN，两者名称相近但不是同一个应用。',
+    ],
+    related: ['/tools/v2rayn/', '/android/', '/tools/flclash/', '/protocols/'],
+    title: 'v2rayNG：Android 开源代理客户端介绍与注意事项',
+    description: 'v2rayNG 是 2dust 维护的 Android 开源代理客户端，使用 Xray / v2fly 内核。本页介绍它的定位、支持的协议、官方项目来源、兼容性限制与安全注意事项。',
+  },
+  {
+    slug: 'v2rayn',
+    name: 'v2rayN',
+    category: 'proxy-client',
+    kind: '桌面图形客户端',
+    positioning: '由 2dust 维护的桌面开源代理客户端，可搭配 Xray、sing-box 等内核。',
+    systems: ['Windows', 'Linux', 'macOS'],
+    features: ['订阅与节点分组管理', '支持多种内核切换', '系统代理与 TUN 模式', '路由规则设置'],
+    source: [{ label: 'GitHub 项目主页', url: 'https://github.com/2dust/v2rayN' }],
+    license: 'GPL-3.0（以仓库 LICENSE 为准）',
+    compatibility: '以 V2Ray / Xray 系节点格式为主。Linux 与 macOS 的支持情况以项目发布页为准。',
+    version: VERSION_NOTE,
+    limits: ['界面偏工具化，新手需要适应', '多内核带来的设置项较多'],
+    safety: ['只从官方 GitHub 发布页下载', '首次运行会下载内核文件，注意网络环境与文件来源'],
+    body: [
+      'v2rayN 长期是 Windows 上常见的开源客户端，功能全面，适合愿意自己调整路由与内核的用户。',
+      '它和 Clash 系客户端的主要差别在配置体系：v2rayN 围绕节点链接与路由规则，Clash 系围绕 YAML 配置与策略组。选哪一类，通常取决于你的订阅格式。',
+    ],
+    related: ['/tools/v2rayng/', '/windows/', '/tools/clash-verge-rev/', '/clients/'],
+    title: 'v2rayN：桌面端开源代理客户端的定位与使用边界',
+    description: 'v2rayN 是 2dust 维护的桌面开源代理客户端，可搭配 Xray、sing-box 等内核。本页介绍它的定位、功能特点、官方项目来源、已知限制与注意事项。',
+  },
+  {
+    slug: 'wireguard',
+    name: 'WireGuard 与 OpenVPN',
+    category: 'vpn',
+    kind: '标准 VPN 协议与官方客户端',
+    positioning: '两种通用的开源 VPN 协议，主要用于企业远程接入与设备间组网。',
+    systems: ['Windows', 'macOS', 'Linux', 'Android', 'iOS'],
+    features: ['WireGuard：代码精简、基于 UDP、使用现代加密算法', 'OpenVPN：历史悠久、支持 TCP 与 UDP、配置灵活', '两者都有官方客户端与大量第三方实现'],
+    source: [
+      { label: 'WireGuard 官方网站', url: 'https://www.wireguard.com/' },
+      { label: 'OpenVPN 官方网站', url: 'https://openvpn.net/' },
+    ],
+    compatibility: '与机场订阅不是一类东西：VPN 客户端读取的是 VPN 配置文件，不能导入机场的订阅链接（部分代理内核可以把 WireGuard 当作一种出站协议）。',
+    version: '以各自官方网站与应用商店页面为准。',
+    limits: ['协议特征明显，设计目标是安全组网而不是隐藏流量特征', '默认全局接管流量，分流需要额外配置', '需要自己拥有或租用服务端'],
+    safety: ['配置文件里的私钥不要外传', '企业场景请使用单位提供的合规 VPN 接入方式'],
+    body: [
+      '严格意义上的 VPN 指在公共网络上建立加密隧道、把设备接入另一个网络的技术，WireGuard 与 OpenVPN 是其中两种常见的开源协议。它们的典型用途是远程办公接入公司内网、多地设备组网。',
+      '中文语境里“VPN”常被当作科学上网的统称，这容易造成混淆。机场提供的是代理协议（如 Shadowsocks、VLESS、Trojan）的节点，使用的是代理客户端而不是 VPN 客户端。',
+      '把这两类工具分清楚，有助于判断一篇教程或一款软件到底在讲什么。更完整的概念区分见本站的梯子知识专题。',
+    ],
+    related: ['/tizi/', '/protocols/', '/wiki/what-is-kxsw/', '/security/'],
+    title: 'WireGuard 与 OpenVPN：VPN 客户端和代理客户端的区别',
+    description: 'WireGuard 与 OpenVPN 是两种常见的开源 VPN 协议。本页介绍它们的定位与官方来源，并说明 VPN 客户端与机场订阅使用的代理客户端有什么区别。',
+  },
+  {
+    slug: 'brand-clients',
+    name: '品牌专属客户端',
+    category: 'brand',
+    kind: '机场品牌自行发布的客户端',
+    positioning: '机场品牌面向自家用户发布的客户端，账号登录后自动同步节点，不需要手动导入订阅。',
+    systems: ['Windows', 'macOS', 'Android', 'iOS（因品牌而异）'],
+    features: ['账号密码登录，节点与规则由服务端下发', '通常内置分流规则与一键连接', '套餐、流量与公告集成在客户端里'],
+    source: [],
+    compatibility: '只能用于对应品牌。本站资料库的 34 个品牌都以官方客户端为主要使用方式，是否同时提供订阅链接、如何获取，记录在各品牌资料页。',
+    version: '由各品牌自行发布与更新，本站不记录版本。',
+    limits: ['多数不开源，无法审计', '功能与可调项由品牌决定', '品牌停止运营后客户端随之失效', '部分品牌的 iOS 端通过第三方客户端登录，获取方式需咨询客服'],
+    safety: ['只从品牌官网或用户中心下载，网盘与第三方站点分发的安装包来源不可验证', '专属客户端需要较高的系统权限，安装前确认品牌与下载地址', '不要把账号借给他人，以免触发共享限制'],
+    body: [
+      '品牌专属客户端降低了上手门槛：注册、购买、下载、登录，四步就能使用，不必理解订阅链接和配置文件。这也是近年不少机场把官方客户端作为主要入口的原因。',
+      '它的局限同样明显。客户端通常不开源，读者无法确认它做了什么；可调整的规则有限；一旦更换品牌，使用习惯要重新适应。需要自行管理规则的用户，更看重品牌是否允许导入第三方客户端。',
+      '本站在“客户端介绍”专题里汇总了 34 个品牌的客户端政策，包括支持的系统、是否可导入 Clash、订阅链接如何获取。这些信息来自品牌资料，本站没有逐一验证。',
+    ],
+    related: ['/clients/', '/providers/', '/tools/clash-verge-rev/', '/security/'],
+    title: '品牌专属客户端：机场官方客户端的特点、限制与安全须知',
+    description: '品牌专属客户端是机场自行发布、账号登录即用的客户端。本页说明它与第三方客户端的区别、常见限制、下载安全须知，以及本站如何记录各品牌的客户端政策。',
+  },
+  {
+    slug: 'speedtest-tools',
+    name: '网络测速工具',
+    category: 'speed',
+    kind: '在线测速服务',
+    positioning: '用于测量当前网络出口的下载、上传带宽与延迟的常见工具。',
+    systems: ['浏览器', '部分提供桌面与移动应用'],
+    features: ['Speedtest by Ookla：可选择测速服务器，结果包含下载、上传、延迟', 'Cloudflare Speed Test：浏览器内运行，展示延迟、抖动与多档文件的速度分布', 'Fast.com：由 Netflix 提供，侧重下载速度', 'LibreSpeed：开源项目，可以自建测速节点'],
+    source: [
+      { label: 'Speedtest by Ookla', url: 'https://www.speedtest.net/' },
+      { label: 'Cloudflare Speed Test', url: 'https://speed.cloudflare.com/' },
+      { label: 'Fast.com', url: 'https://fast.com/' },
+      { label: 'LibreSpeed', url: 'https://librespeed.org/' },
+    ],
+    compatibility: '开启代理后测速，测到的是“本地网络 + 代理节点 + 测速服务器”整条链路的结果；测速服务器离节点出口越近，结果越接近节点本身的带宽。',
+    version: '在线服务，无需关注版本。',
+    limits: ['单次结果受时段、服务器负载与本地网络影响，波动很大', '测速流量会计入机场套餐流量，大带宽节点一次测速可能消耗数百 MB', '不同工具的算法不同，数字不能直接互相比较'],
+    safety: ['测速页面会看到你的出口 IP，这是正常现象', '不要在不明来源的“测速软件”里输入订阅链接'],
+    body: [
+      '测速工具回答的是“这条链路现在有多快”，而不是“这家服务长期怎么样”。要让结果有参考价值，至少要记录测试时间、所用节点、测速服务器位置和本地网络类型。',
+      '客户端节点列表里显示的“延迟”与这些工具测到的延迟不是一回事：前者通常是客户端到某个测试地址的握手耗时，后者是到测速服务器的往返时间。',
+      '本站的测速研究专题说明了怎样读懂品牌方提供的测速截图，以及这些记录的局限。',
+    ],
+    related: ['/speed-test/', '/stability/', '/tools/ip-check-tools/', '/methodology/'],
+    title: '网络测速工具：Speedtest、Cloudflare、Fast.com 怎么用怎么读',
+    description: '介绍 Speedtest by Ookla、Cloudflare Speed Test、Fast.com、LibreSpeed 等常见网络测速工具的特点，说明开启代理后测速结果代表什么，以及单次测速的局限。',
+  },
+  {
+    slug: 'ip-check-tools',
+    name: 'IP 信息检测工具',
+    category: 'ip',
+    kind: '在线检测页面',
+    positioning: '用于查看当前出口 IP 的归属地、网络类型，以及是否存在 DNS 与 WebRTC 泄漏。',
+    systems: ['浏览器'],
+    features: ['IPinfo：查询 IP 的归属地、运营商（ASN）与类型标注', 'IPCheck.ing：开源项目 MyIP 的在线版本，集成多来源 IP 查询、连通性与泄漏检测', 'BrowserLeaks：提供 WebRTC、DNS 等多项浏览器泄漏测试'],
+    source: [
+      { label: 'IPinfo', url: 'https://ipinfo.io/' },
+      { label: 'IPCheck.ing', url: 'https://ipcheck.ing/' },
+      { label: 'MyIP 开源项目', url: 'https://github.com/jason5ng32/MyIP' },
+      { label: 'BrowserLeaks', url: 'https://browserleaks.com/' },
+    ],
+    compatibility: '在浏览器里打开即可使用。规则模式下，检测页面本身是否走代理取决于分流规则，可能出现“显示的不是节点 IP”的情况。',
+    version: '在线服务，无需关注版本。',
+    limits: ['不同 IP 数据库对同一个 IP 的归属地与类型判断可能不一致', '“原生 IP”“住宅 IP”没有统一的判定标准，检测结果只能作参考', '检测通过不代表某个具体服务一定可用'],
+    safety: ['检测页面能看到你的 IP 与浏览器信息，选择知名或开源的工具', '不要在检测页面输入账号密码'],
+    body: [
+      'IP 检测工具主要回答三个问题：我现在的出口 IP 是哪个，它被标注成什么类型，以及我的真实 IP 或 DNS 请求有没有绕过代理泄漏出去。',
+      '品牌资料里常见的“原生 IP”“住宅 IP”等说法属于品牌宣称，读者可以用这些工具自行核对，但要知道各数据库的结论并不统一。',
+      '本站品牌资料库里有部分站长提供的检测记录使用了 IPCheck.ing，记录的时间与节点见对应品牌资料页。',
+    ],
+    related: ['/security/', '/crawler-proxy/ip/', '/tools/speedtest-tools/', '/wiki/'],
+    title: 'IP 信息检测工具：查看出口 IP、DNS 泄漏与 WebRTC 泄漏',
+    description: '介绍 IPinfo、IPCheck.ing、BrowserLeaks 等 IP 信息检测工具的用途，说明如何查看出口 IP 归属与类型、检查 DNS 与 WebRTC 泄漏，以及检测结果的局限。',
+  },
+];
+
+export const getTool = (slug: string) => tools.find((t) => t.slug === slug);
+export const toolsBySystem = (sys: string) => tools.filter((t) => t.systems.some((s) => s.startsWith(sys)));
+export const OPEN_SOURCE_SLUGS = ['clash-verge-rev', 'mihomo', 'flclash', 'sing-box', 'hiddify', 'v2rayng', 'v2rayn', 'wireguard'];

@@ -1,0 +1,121 @@
+---
+import '../styles/global.css';
+import { SITE, NAV, FOOTER_NAV, AUTHOR } from '../data/site';
+import { abs, breadcrumbLd, isoDate, type Crumb } from '../lib/seo';
+import Sidebar from '../components/Sidebar.astro';
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  ogType?: 'website' | 'article';
+  noindex?: boolean;
+  jsonLd?: object[];
+  published?: Date;
+  modified?: Date;
+  crumbs?: Crumb[];
+  sidebar?: boolean;
+}
+const { title, description, path, ogType = 'website', noindex = false, jsonLd = [], published, modified, crumbs = [], sidebar = true } = Astro.props;
+const canonical = abs(path);
+const fullCrumbs: Crumb[] = crumbs.length ? [{ name: '首页', href: '/' }, ...crumbs] : [];
+const ld = [...jsonLd];
+if (fullCrumbs.length) ld.push(breadcrumbLd(fullCrumbs));
+const isCurrent = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+const ogImage = abs(SITE.ogImage);
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="robots" content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large'} />
+    <meta name="author" content={AUTHOR.name} />
+    <meta name="theme-color" content="#16365C" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} 原创文章`} href="/rss.xml" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={`${SITE.name} — ${SITE.tagline}`} />
+    {published && <meta property="article:published_time" content={isoDate(published)} />}
+    {modified && <meta property="article:modified_time" content={isoDate(modified)} />}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    {ld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">跳到正文</a>
+    <header class="site-header">
+      <div class="wrap hd-top">
+        <a class="brand" href="/" aria-label={`${SITE.name} 首页`}>
+          <span class="brand-mark" aria-hidden="true">科</span>
+          <span>{SITE.name}<small>{SITE.domain}</small></span>
+        </a>
+        <form class="hd-search" action="/search/" method="get" role="search">
+          <label class="skip" for="hd-q">站内搜索</label>
+          <input id="hd-q" type="search" name="q" placeholder="搜索文章、工具、品牌" autocomplete="off" />
+          <button type="submit">搜索</button>
+        </form>
+      </div>
+      <nav class="site-nav" aria-label="主导航">
+        <div class="wrap">
+          <ul>
+            {NAV.map((n) => <li><a href={n.href} aria-current={isCurrent(n.href) ? 'page' : undefined}>{n.label}</a></li>)}
+          </ul>
+        </div>
+      </nav>
+    </header>
+
+    <div class="wrap layout" style={sidebar ? undefined : 'display:block'}>
+      <main class="main" id="main">
+        {
+          fullCrumbs.length > 0 && (
+            <nav class="crumbs" aria-label="面包屑导航">
+              <ol>
+                {fullCrumbs.map((c, i) => (i === fullCrumbs.length - 1 ? <li aria-current="page">{c.name}</li> : <li><a href={c.href}>{c.name}</a></li>))}
+              </ol>
+            </nav>
+          )
+        }
+        <slot />
+      </main>
+      {sidebar && <Sidebar path={path} />}
+    </div>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <nav class="ft-grid" aria-label="底部导航">
+          {
+            FOOTER_NAV.map((g) => (
+              <div>
+                <h2>{g.title}</h2>
+                <ul>
+                  {g.links.map((l) => <li><a href={l.href}>{l.label}</a></li>)}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+        <div class="ft-note">
+          <p><strong>推广披露：</strong>本站由凯文运营。本站的品牌页面包含推广链接，读者通过链接注册或购买时本站可能获得返利。详见<a href="/disclosure/">推广合作披露</a>。</p>
+          <p><strong>资料说明：</strong>品牌资料核对日期为 {SITE.dataDate}，价格与条款以各品牌官网结算页为准。本站目前没有独立测试资料，页面中的测速与延迟记录均由品牌方或品牌站长提供。</p>
+          <p><strong>使用提醒：</strong>本站内容仅供了解网络技术与服务信息，请读者遵守所在国家和地区的法律法规。</p>
+          <p>© {SITE.launched.slice(0, 4)} {SITE.name}（{SITE.domain}）· 作者编辑：<a href={AUTHOR.path}>{AUTHOR.name}</a> · <a href="/sitemap.xml">网站地图</a></p>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
