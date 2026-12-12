@@ -12,7 +12,8 @@
     "extract:brands": "node scripts/extract-brands.mjs",
     "audit": "node scripts/audit.mjs",
     "reports": "node scripts/generate-reports.mjs",
-    "indexnow": "node scripts/submit-indexnow.mjs"
+    "indexnow": "node scripts/submit-indexnow.mjs",
+    "readme": "node scripts/make-readme.mjs"
   },
   "dependencies": {
     "astro": "^5.18.2"
